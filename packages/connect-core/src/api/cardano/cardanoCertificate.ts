@@ -150,6 +150,25 @@ const transformDRep = (dRep: CardanoDRep | undefined): PROTO.CardanoDRep | undef
     };
 };
 
+const LEGACY_STAKE_CERTIFICATE_TYPES: PROTO.CardanoCertificateType[] = [
+    PROTO.CardanoCertificateType.STAKE_REGISTRATION,
+    PROTO.CardanoCertificateType.STAKE_DEREGISTRATION,
+];
+
+// Called once per signing request rather than from transformCertificate, so a transaction with
+// several legacy certificates logs a single warning.
+export const warnAboutLegacyStakeCertificates = (certificates: CardanoCertificate[]) => {
+    const hasLegacyStakeCertificate = certificates.some(certificate =>
+        LEGACY_STAKE_CERTIFICATE_TYPES.includes(certificate.type),
+    );
+
+    if (hasLegacyStakeCertificate) {
+        console.warn(
+            'Cardano certificate types STAKE_REGISTRATION (0) and STAKE_DEREGISTRATION (1) are deprecated and rejected by the ledger after the Dijkstra hard fork. Use STAKE_REGISTRATION_CONWAY (7) or STAKE_DEREGISTRATION_CONWAY (8) with deposit.',
+        );
+    }
+};
+
 // transform incoming certificate object to protobuf messages format
 export const transformCertificate = (
     certificate: CardanoCertificate,
