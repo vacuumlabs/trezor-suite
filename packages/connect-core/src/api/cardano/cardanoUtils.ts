@@ -1,4 +1,5 @@
 import type { AccountUtxo, CardanoCertificate } from '@trezor/connect-common';
+import { ERRORS } from '@trezor/connect-common/src/constants';
 import type { types } from '@trezor/network-cardano/types';
 import { MessagesSchema as PROTO } from '@trezor/protobuf';
 
@@ -47,6 +48,19 @@ export const prepareCertificates = (certs: CardanoCertificate[]) => {
                     type: cert.type,
                 });
                 break;
+            case PROTO.CardanoCertificateType.STAKE_REGISTRATION_CONWAY:
+            case PROTO.CardanoCertificateType.STAKE_DEREGISTRATION_CONWAY:
+                if (!cert.deposit) {
+                    throw ERRORS.TypedError(
+                        'Method_InvalidParameter',
+                        'deposit must be supplied for STAKE_REGISTRATION_CONWAY or STAKE_DEREGISTRATION_CONWAY',
+                    );
+                }
+                convertedCerts.push({
+                    type: cert.type,
+                    deposit: cert.deposit,
+                });
+                break;
             case PROTO.CardanoCertificateType.VOTE_DELEGATION:
                 if (
                     cert.dRep?.type === PROTO.CardanoDRepType.ABSTAIN ||
@@ -75,9 +89,12 @@ export const prepareCertificates = (certs: CardanoCertificate[]) => {
                         },
                     });
                 }
-                // TODO conway certificates not supported by coin-selection lib yet
                 break;
-            // no default
+            default:
+                throw ERRORS.TypedError(
+                    'Method_InvalidParameter',
+                    `Certificate type ${cert.type} is not supported by cardanoComposeTransaction`,
+                );
         }
     });
 
@@ -102,7 +119,7 @@ export const getCoinSelectionParams = (
     descriptor: string,
     utxo: AccountUtxo[],
     outputs: types.UserOutput[],
-    certificates: CardanoCertificate[],
+    certificates: types.Certificate[],
     withdrawals: types.Withdrawal[],
     changeAddress: string,
     isTestnet: boolean,
@@ -110,7 +127,7 @@ export const getCoinSelectionParams = (
     utxos: transformUtxos(utxo),
     outputs,
     changeAddress,
-    certificates: prepareCertificates(certificates),
+    certificates,
     withdrawals,
     accountPubKey: descriptor,
     ttl: getTtl(isTestnet),

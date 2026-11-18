@@ -1,16 +1,18 @@
 import { type PermissionRequest } from '@trezor/connect-common';
+import { ERRORS } from '@trezor/connect-common/src/constants';
 import {
     type CardanoComposeTransactionParams,
     CardanoComposeTransactionParamsSchema,
     type PrecomposedTransactionCardano,
 } from '@trezor/connect-common/src/types/api/cardano/cardanoComposeTransaction';
 import cardano from '@trezor/network-cardano/runtime';
+import { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
 
 import type { MethodMessage } from '../../../core/AbstractMethod';
 import { AbstractMethod } from '../../../core/AbstractMethod';
 import { getCardanoProtocolParams } from '../cardanoProtocolParams';
-import { getCoinSelectionParams } from '../cardanoUtils';
+import { getCoinSelectionParams, prepareCertificates } from '../cardanoUtils';
 
 export default class CardanoComposeTransaction extends AbstractMethod<
     'cardanoComposeTransaction',
@@ -54,6 +56,22 @@ export default class CardanoComposeTransaction extends AbstractMethod<
             DEFAULT_PROTOCOL_PARAMS,
         );
 
+        // Converted once, so invalid certificates fail the call instead of each fee level.
+        const coinSelectionCertificates = prepareCertificates(certificates);
+
+        // The ledger rejects a registration whose deposit differs from the current keyDeposit.
+        const hasMismatchedRegistrationDeposit = certificates.some(
+            certificate =>
+                certificate.type === PROTO.CardanoCertificateType.STAKE_REGISTRATION_CONWAY &&
+                certificate.deposit !== protocolParams.keyDeposit,
+        );
+        if (hasMismatchedRegistrationDeposit) {
+            throw ERRORS.TypedError(
+                'Method_InvalidParameter',
+                `deposit of STAKE_REGISTRATION_CONWAY must equal keyDeposit ${protocolParams.keyDeposit}`,
+            );
+        }
+
         const result = feeLevels.map<PrecomposedTransactionCardano>(({ feePerUnit }) => {
             try {
                 const txPlan = coinSelection(
@@ -61,7 +79,7 @@ export default class CardanoComposeTransaction extends AbstractMethod<
                         account.descriptor,
                         account.utxo,
                         outputs,
-                        certificates,
+                        coinSelectionCertificates,
                         withdrawals,
                         changeAddress.address,
                         !!testnet,

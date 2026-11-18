@@ -100,4 +100,90 @@ describe('cardanoComposeTransaction', () => {
 
         expect(getCardanoProtocolParams).toHaveBeenCalledWith(undefined, DEFAULT_PROTOCOL_PARAMS);
     });
+
+    describe('Conway stake certificates', () => {
+        const STAKING_PATH = "m/1852'/1815'/0'/2/0";
+        // Account 0 of the "all all ... all" mnemonic, used by the Connect e2e fixtures.
+        const accountPayload = {
+            account: {
+                descriptor:
+                    'd507c8f866691bd96e131334c355188b1a1d0b2fa0ab11545075aab332d77d9eb19657ad13ee581b56b0f8d744d66ca356b93d42fe176b3de007d53e9c4c4e7a',
+                utxo: [
+                    {
+                        address:
+                            'addr1qxq0nckg3ekgzuqg7w5p9mvgnd9ym28qh5grlph8xd2z92sj922xhxkn6twlq2wn4q50q352annk3903tj00h45mgfmsl3s9zt',
+                        txid: '3b40265111d8bb3c3c608d95b3a0bf83461ace32d79336579a1939b3aad1c0b7',
+                        vout: 0,
+                        amount: '10000000',
+                        blockHeight: 1,
+                        confirmations: 1,
+                        path: "m/1852'/1815'/0'/0/0",
+                        cardanoSpecific: { unit: 'lovelace' },
+                    },
+                ],
+            },
+            changeAddress: {
+                address:
+                    'addr1qyfjwtgvl6ku8kz426fu9pdhrh9sn58y40desm0zu55hfxqj922xhxkn6twlq2wn4q50q352annk3903tj00h45mgfmsceducf',
+                path: "m/1852'/1815'/0'/1/0",
+            },
+            addressParameters: {
+                addressType: 0,
+                path: "m/1852'/1815'/0'/1/0",
+                stakingPath: STAKING_PATH,
+            },
+            outputs: [],
+        };
+        const stakeCredentialCbor =
+            '8200581c122a946b9ad3d2ddf029d3a828f0468aece76895f15c9efbd69b4277';
+        const withdrawal = {
+            stakeAddress: 'stake1uyfz49rtntfa9h0s98f6s28sg69weemgjhc4e8hm66d5yacalmqha',
+            amount: '1000',
+        };
+
+        beforeEach(() => {
+            const actualCardano = jest.requireActual<{ default: typeof cardano }>(
+                '@trezor/network-cardano/runtime',
+            );
+            jest.mocked(cardano).mockImplementation(actualCardano.default);
+            jest.mocked(getCardanoProtocolParams).mockReturnValue(DEFAULT_PROTOCOL_PARAMS);
+        });
+
+        it('composes a stake registration with the deposit', async () => {
+            const [result] = await createMethod({
+                ...accountPayload,
+                certificates: [
+                    { type: 7, path: STAKING_PATH, deposit: '2000000' },
+                    {
+                        type: 2,
+                        path: STAKING_PATH,
+                        pool: 'f61c42cbf7c8c53af3f520508212ad3e72f674f957fe23ff0acb4973',
+                    },
+                    { type: 9, path: STAKING_PATH, dRep: { type: 2 } },
+                ],
+            }).run();
+
+            if (result?.type !== 'final') {
+                throw new Error(`Expected a final plan, got ${JSON.stringify(result)}`);
+            }
+            expect(result.deposit).toBe('2000000');
+            expect(Number(result.totalSpent)).toBe(Number(result.fee) + 2000000);
+            expect(result.unsignedTx.body).toContain(`8307${stakeCredentialCbor}1a001e8480`);
+        });
+
+        it('composes a stake deregistration with the refund', async () => {
+            const [result] = await createMethod({
+                ...accountPayload,
+                certificates: [{ type: 8, path: STAKING_PATH, deposit: '2000000' }],
+                withdrawals: [withdrawal],
+            }).run();
+
+            if (result?.type !== 'final') {
+                throw new Error(`Expected a final plan, got ${JSON.stringify(result)}`);
+            }
+            expect(result.deposit).toBe('-2000000');
+            expect(result.totalSpent).toBe(result.fee);
+            expect(result.unsignedTx.body).toContain(`8308${stakeCredentialCbor}1a001e8480`);
+        });
+    });
 });
