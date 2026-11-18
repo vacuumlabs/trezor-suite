@@ -33,6 +33,7 @@ import {
     composeStakingTransaction,
     decodeCardanoDrepId,
     getCardanoAccountPoolId,
+    getCardanoKeyDeposit,
     hasCardanoLiveVoteDelegation,
     isCardanoStakedWithEverstake,
     isCardanoWithdrawalBlockedByMissingDrep,
@@ -221,6 +222,11 @@ export const prepareTxPlan = async ({
 
     const selectedPool = selectBestCardanoPool(cardanoPools, getCardanoAccountPoolId(account));
 
+    // A registration deposit must equal the current keyDeposit, which compose and the ledger check.
+    // A deregistration refund must equal the deposit paid at registration; the current keyDeposit
+    // stands in for it, as the backend reports no per-account deposit.
+    const keyDeposit = getCardanoKeyDeposit(protocolParameters);
+
     const certificates = [];
 
     if (action === 'delegate') {
@@ -229,7 +235,12 @@ export const prepareTxPlan = async ({
         }
 
         certificates.push(
-            ...getDelegationCertificates(stakingPath, selectedPool?.hex, !isStakingActive),
+            ...getDelegationCertificates(
+                stakingPath,
+                selectedPool?.hex,
+                !isStakingActive,
+                keyDeposit,
+            ),
         );
     }
 
@@ -251,8 +262,9 @@ export const prepareTxPlan = async ({
 
     if (action === 'deregister') {
         certificates.push({
-            type: PROTO.CardanoCertificateType.STAKE_DEREGISTRATION,
+            type: PROTO.CardanoCertificateType.STAKE_DEREGISTRATION_CONWAY,
             path: stakingPath,
+            deposit: keyDeposit,
         });
     }
 

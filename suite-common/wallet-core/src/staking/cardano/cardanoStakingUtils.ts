@@ -17,7 +17,9 @@ import {
     type WalletAccountTransaction,
     supportedCardanoNetworkSymbols,
 } from '@suite-common/wallet-types';
+import { type CardanoProtocolParameters } from '@trezor/blockchain-link-types';
 import { PROTO } from '@trezor/connect';
+import { DEFAULT_PROTOCOL_PARAMS } from '@trezor/network-cardano/constants';
 import { BigNumber, isArrayMember } from '@trezor/utils';
 
 import {
@@ -39,6 +41,15 @@ export const isCardanoStakingActive = (account: Account | null) => {
 
     return isActive;
 };
+
+/**
+ * Resolves the stake key deposit exactly as cardanoComposeTransaction does: the live keyDeposit, or
+ * the compiled-in default when the backend reports no protocol parameters. Compose rejects a stake
+ * registration whose deposit differs from it.
+ */
+export const getCardanoKeyDeposit = (
+    protocolParameters: CardanoProtocolParameters | undefined,
+): string => protocolParameters?.keyDeposit ?? DEFAULT_PROTOCOL_PARAMS.keyDeposit;
 
 export const getCardanoAccountPoolId = (account?: Account) => {
     if (account?.networkType !== 'cardano') return null;
