@@ -221,35 +221,30 @@ const SAMPLE_OUTPUTS = {
 };
 
 const SAMPLE_CERTIFICATES = {
-    stake_registration: {
-        type: CardanoCertificateType.STAKE_REGISTRATION,
-        path: "m/1852'/1815'/0'/2/0",
-    },
     stake_registration_conway: {
         type: CardanoCertificateType.STAKE_REGISTRATION_CONWAY,
         path: "m/1852'/1815'/0'/2/0",
         deposit: '2000000',
     },
-    stake_registration_script: {
-        type: CardanoCertificateType.STAKE_REGISTRATION,
+    stake_registration_conway_script: {
+        type: CardanoCertificateType.STAKE_REGISTRATION_CONWAY,
         scriptHash: '29fb5fd4aa8cadd6705acc8263cee0fc62edca5ac38db593fec2f9fd',
-    },
-    stake_deregistration: {
-        type: CardanoCertificateType.STAKE_DEREGISTRATION,
-        path: "m/1852'/1815'/0'/2/0",
+        deposit: '2000000',
     },
     stake_deregistration_conway: {
         type: CardanoCertificateType.STAKE_DEREGISTRATION_CONWAY,
         path: "m/1852'/1815'/0'/2/0",
         deposit: '2000000',
     },
-    stake_deregistration_script: {
-        type: CardanoCertificateType.STAKE_DEREGISTRATION,
+    stake_deregistration_conway_script: {
+        type: CardanoCertificateType.STAKE_DEREGISTRATION_CONWAY,
         scriptHash: '29fb5fd4aa8cadd6705acc8263cee0fc62edca5ac38db593fec2f9fd',
+        deposit: '2000000',
     },
-    stake_deregistration_key_hash: {
-        type: CardanoCertificateType.STAKE_DEREGISTRATION,
+    stake_deregistration_conway_key_hash: {
+        type: CardanoCertificateType.STAKE_DEREGISTRATION_CONWAY,
         keyHash: '3a7f09d3df4cf66a7399c2b05bfa234d5a29560c311fc5db4c490711',
+        deposit: '2000000',
     },
     stake_delegation: {
         type: CardanoCertificateType.STAKE_DELEGATION,
@@ -627,33 +622,6 @@ const cardanoSignTransaction: TestCase = {
         },
 
         {
-            description: 'signStakeRegistration',
-            params: {
-                inputs: [SAMPLE_INPUTS.shelley_input],
-                outputs: [SAMPLE_OUTPUTS.simple_shelley_output],
-                fee: FEE,
-                ttl: TTL,
-                certificates: [SAMPLE_CERTIFICATES.stake_registration],
-                protocolMagic: PROTOCOL_MAGICS.mainnet,
-                networkId: NETWORK_IDS.mainnet,
-                signingMode: CardanoTxSigningMode.ORDINARY_TRANSACTION,
-            },
-            result: {
-                hash: '1a3a295908afd8b2afc368071272d6964be6ee0af062bb765aea65ca454dc0c9',
-                witnesses: [
-                    {
-                        type: 1,
-                        pubKey: '5d010cf16fdeff40955633d6c565f3844a288a24967cf6b76acbeb271b4f13c1',
-                        signature:
-                            'a938b16bd81aea8d3aaf11e4d460dad1f36d34bf34ad066d0f5ce5d4137654145d998c3482aa823ff1acf021c6e2cd2774fff00361cbb9e72b98632307ee4000',
-                        chainCode: null,
-                    },
-                ],
-                auxiliaryDataSupplement: undefined,
-            },
-        },
-
-        {
             description: 'signStakeRegistrationConway',
             params: {
                 inputs: [SAMPLE_INPUTS.shelley_input],
@@ -732,24 +700,32 @@ const cardanoSignTransaction: TestCase = {
                 outputs: [],
                 fee: FEE,
                 ttl: TTL,
-                certificates: [SAMPLE_CERTIFICATES.stake_registration],
+                certificates: [SAMPLE_CERTIFICATES.stake_registration_conway],
                 protocolMagic: PROTOCOL_MAGICS.mainnet,
                 networkId: NETWORK_IDS.mainnet,
                 signingMode: CardanoTxSigningMode.ORDINARY_TRANSACTION,
             },
             result: {
-                hash: '03535791d04fc1b4457fada025f1c1f7778b5c2d7fa580bbac8abd53b85d3255',
+                hash: '94d9a6175efcbeb4902e75c80d39d465de8ea19d2a3eff349efa7690a0d02f63',
                 witnesses: [
                     {
                         type: 1,
                         pubKey: '5d010cf16fdeff40955633d6c565f3844a288a24967cf6b76acbeb271b4f13c1',
                         signature:
-                            '47e6e902e81bbba5596cfabaa4f9a70f36b367e28ee81181771ccd32d38b19c1d8ae9b0afb2a79057b87f8de7862e8d2317d86246909aaa66e54445d47aa990b',
+                            'dbbc6e258f36773a199e1563d2763657ca9123ad52722e1e362985ccec266e40753cd08d7c4a15c58fb1e3b05a9dbb09f0c991375e69b95d3d66967b7426900c',
+                        chainCode: null,
+                    },
+                    {
+                        type: 1,
+                        pubKey: 'bc65be1b0b9d7531778a1317c2aa6de936963c3f9ac7d5ee9e9eda25e0c97c5e',
+                        signature:
+                            'd0a9dce36e1ad5344b078e4b7cfd09ccb81aeff9bcb96459b13af4763e97c4f4feb5622fca4b6c1f3712c8b46ccb1a10e99067b6d19fbc7ab9e0f27fc9124a00',
                         chainCode: null,
                     },
                 ],
                 auxiliaryDataSupplement: undefined,
             },
+            legacyResults: [legacyResults.beforeConway],
         },
 
         {
@@ -760,7 +736,7 @@ const cardanoSignTransaction: TestCase = {
                 fee: FEE,
                 ttl: TTL,
                 certificates: [
-                    SAMPLE_CERTIFICATES.stake_registration,
+                    SAMPLE_CERTIFICATES.stake_registration_conway,
                     SAMPLE_CERTIFICATES.stake_delegation,
                 ],
                 protocolMagic: PROTOCOL_MAGICS.mainnet,
@@ -768,59 +744,26 @@ const cardanoSignTransaction: TestCase = {
                 signingMode: CardanoTxSigningMode.ORDINARY_TRANSACTION,
             },
             result: {
-                hash: '439764b5f7e08839881536a3191faeaf111e75d9f00f83b102c5c1c6fa9fcaf9',
+                hash: '64c7ce4442a75471e7c74172e2f949e229a8f15f4425bd0d35a509b43735880c',
                 witnesses: [
                     {
                         type: 1,
                         pubKey: '5d010cf16fdeff40955633d6c565f3844a288a24967cf6b76acbeb271b4f13c1',
                         signature:
-                            '5ebe8eff752f07e8448f55304fdf3665ac68162099dcacd81886b73affe67fb6df401f8a5fa60ddb6d5fb65b93235e6a234182a40c001e3cf7634f82afd5fe0a',
+                            'd1503994872fd48b8259bcd08275098dc8d54d0b666badd89fca1b884b1d01414e50e00ba5489b66866fd8a73d95aa2ed74ed0e68090ac6ffdec5b9b710ed605',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'bc65be1b0b9d7531778a1317c2aa6de936963c3f9ac7d5ee9e9eda25e0c97c5e',
                         signature:
-                            '0dbdf36f92bc5199526ffb8b83b33a9eeda0ed3e46fb4025a104346801afb9cf45fa1a5482e54c769f4102e67af46205457d7ae05a889fc342acb0cdc23ecd03',
+                            'dae6365f0fe57cab239bfccfaedc06975e339813660df17130821044bf1805d787af00d7ddcb33e045ed311e6b0ab0020d369c637ab3bd701f333ec34e843c0b',
                         chainCode: null,
                     },
                 ],
                 auxiliaryDataSupplement: undefined,
             },
-        },
-
-        {
-            description: 'signStakeDeregistration',
-            params: {
-                inputs: [SAMPLE_INPUTS.shelley_input],
-                outputs: [SAMPLE_OUTPUTS.simple_shelley_output],
-                fee: FEE,
-                ttl: TTL,
-                certificates: [SAMPLE_CERTIFICATES.stake_deregistration],
-                protocolMagic: PROTOCOL_MAGICS.mainnet,
-                networkId: NETWORK_IDS.mainnet,
-                signingMode: CardanoTxSigningMode.ORDINARY_TRANSACTION,
-            },
-            result: {
-                hash: '3aca1784d151dc75bdbb80fae71bda3f4b26af3f5fd71bd5e9e9bbcdd2b64ad1',
-                witnesses: [
-                    {
-                        type: 1,
-                        pubKey: '5d010cf16fdeff40955633d6c565f3844a288a24967cf6b76acbeb271b4f13c1',
-                        signature:
-                            'e563a8012e16affd801564e8410ca7b2c96f76f8ecb878e35c098a823c40be7f59dc12cb44a9b678210d4e8f18ab215133eef7ca9ece94b4683d3db0fd37e105',
-                        chainCode: null,
-                    },
-                    {
-                        type: 1,
-                        pubKey: 'bc65be1b0b9d7531778a1317c2aa6de936963c3f9ac7d5ee9e9eda25e0c97c5e',
-                        signature:
-                            '84f321d313da67f80f7fab2e4f3996d3dbe3186659e6f98315e372dbe88c55d56f637ccc7534890c3601ddd31ba885dc86ba0074c230869f20099b7dd5eeaf00',
-                        chainCode: null,
-                    },
-                ],
-                auxiliaryDataSupplement: undefined,
-            },
+            legacyResults: [legacyResults.beforeConway],
         },
 
         {
@@ -865,32 +808,33 @@ const cardanoSignTransaction: TestCase = {
                 outputs: [SAMPLE_OUTPUTS.simple_shelley_output],
                 fee: FEE,
                 ttl: TTL,
-                certificates: [SAMPLE_CERTIFICATES.stake_deregistration],
+                certificates: [SAMPLE_CERTIFICATES.stake_deregistration_conway],
                 withdrawals: [SAMPLE_WITHDRAWALS.basic],
                 protocolMagic: PROTOCOL_MAGICS.mainnet,
                 networkId: NETWORK_IDS.mainnet,
                 signingMode: CardanoTxSigningMode.ORDINARY_TRANSACTION,
             },
             result: {
-                hash: '22c67f12e6f6aa0f2f09fd27d472b19c7208ccd7c3af4b09604fd5d462c1de2b',
+                hash: '445065d6dfd5416696f141a3f25ef7023ad6fe973d246523b883418d04d01d6b',
                 witnesses: [
                     {
                         type: 1,
                         pubKey: '5d010cf16fdeff40955633d6c565f3844a288a24967cf6b76acbeb271b4f13c1',
                         signature:
-                            '7efa634e42fa844cad5f60bf005d645817cc674f30eaab0da398b99034850780b40ab5a1028da033330a0f82b01648ec92cff8ca85a072594efb298016f38d0d',
+                            '0a31fe29fe2bbfa78d60ac7a1e2edbfa4c33bb56589da36a339f5c652dd0bff70d49cbf1f1cff345f8dac0724c217af46df82d1b889215cc58e3d9a37755b800',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'bc65be1b0b9d7531778a1317c2aa6de936963c3f9ac7d5ee9e9eda25e0c97c5e',
                         signature:
-                            '0202826a8b9688cf978000e7d1591582c65b149bb9f55dc883ae1acf85432618ca32be8a06fef37e69df503a294e7093006f63ababf9fcea639390226934020a',
+                            'b72b84e801113ed79a66202f84cab5192f8fcb49c600384b5ddf9e9c23b5ea831ec2f85f63e5f66217090a6d38fde48710bd39edeb15860430210b41d656fc0b',
                         chainCode: null,
                     },
                 ],
                 auxiliaryDataSupplement: undefined,
             },
+            legacyResults: [legacyResults.beforeConway],
         },
 
         {
@@ -1715,25 +1659,26 @@ const cardanoSignTransaction: TestCase = {
                 outputs: [SAMPLE_OUTPUTS.simple_shelley_output],
                 fee: FEE,
                 ttl: TTL,
-                certificates: [SAMPLE_CERTIFICATES.stake_registration_script],
+                certificates: [SAMPLE_CERTIFICATES.stake_registration_conway_script],
                 protocolMagic: PROTOCOL_MAGICS.mainnet,
                 networkId: NETWORK_IDS.mainnet,
                 signingMode: CardanoTxSigningMode.MULTISIG_TRANSACTION,
                 additionalWitnessRequests: ["m/1854'/1815'/0'/0/0"],
             },
             result: {
-                hash: 'ed9fc2755091fa72b58e9dd06db05cce87c0c6f3962f587d5fc348fe478f0752',
+                hash: 'aa7a68fb2e61a8924b237dea9756dbcad936d7dcf639a65aef622189f391fcfe',
                 witnesses: [
                     {
                         type: 1,
                         pubKey: 'b10be5c0d11ad8292bbe69e220ca0cfbe154610b3041a8e72f9d515c226ab3b1',
                         signature:
-                            'dccfcce8a2a17673c0e465a60a334eabbe326127d3dd04b727702ea486ed7c231259353c0890cfcb8209169eda7a139aeec42c77ce87231b0b9c250efb64450e',
+                            'd9364ea5b18ddc2416a474bd8756959a41f44c7fb92edfb9fddb29d71dbf718b6872336e342f27de20f04de88eb56f3b6dc8251641ac6cbd65f584c4697fa705',
                         chainCode: null,
                     },
                 ],
                 auxiliaryDataSupplement: undefined,
             },
+            legacyResults: [legacyResults.beforeConway],
         },
 
         {
@@ -1744,7 +1689,7 @@ const cardanoSignTransaction: TestCase = {
                 fee: FEE,
                 ttl: TTL,
                 certificates: [
-                    SAMPLE_CERTIFICATES.stake_registration_script,
+                    SAMPLE_CERTIFICATES.stake_registration_conway_script,
                     SAMPLE_CERTIFICATES.stake_delegation_script,
                 ],
                 protocolMagic: PROTOCOL_MAGICS.mainnet,
@@ -1753,25 +1698,26 @@ const cardanoSignTransaction: TestCase = {
                 additionalWitnessRequests: ["m/1854'/1815'/0'/0/0", "m/1854'/1815'/0'/2/0"],
             },
             result: {
-                hash: '26fb07b23368898665829283985ffe6c4cb2ec13758e83f467b78e5061f9619b',
+                hash: '4a121b4c7951c1678db54352516c100e2043fcb17168f8c97a42318e06e022fb',
                 witnesses: [
                     {
                         type: 1,
                         pubKey: 'b10be5c0d11ad8292bbe69e220ca0cfbe154610b3041a8e72f9d515c226ab3b1',
                         signature:
-                            'c3fc7aae0a78b3b888f68775da3b9ba1e5478f2003e8c1f0b558172acd23205f2652e7e021f5041a4a1a785fad4f711ca80a9b39afd2939644d4da47d86f7b05',
+                            'a81274a87b3d52abce35b1b1c60528f3769a65c44abf0cf855ae6c7a24ac16268bf7cfdd587652d75cda5a0f593b28bf05c5a1b24e8b198bdf97056fc773fa0e',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'f2ef4ecd21ad28a8d270ca7be7e96c87f60dc821e13c0d0c5870344e9693637c',
                         signature:
-                            '982247b7a3a3625eaae74d4710f0d9a9b4bae6f0e201c31544f056ad3d7e5940e477cedf3f83fa0e37152e5f97585d910296e95395677dee047e204864187f09',
+                            'f46bb97d6b16780f0c4964cbb38a0d1a5fd61952ce488a034c91b9fbc4c2d4cbb3b765241bb33b8fd48908ff9c635d02d0ef4e8fb24ab794fc5b3948b1732d0b',
                         chainCode: null,
                     },
                 ],
                 auxiliaryDataSupplement: undefined,
             },
+            legacyResults: [legacyResults.beforeConway],
         },
 
         {
@@ -1781,32 +1727,33 @@ const cardanoSignTransaction: TestCase = {
                 outputs: [SAMPLE_OUTPUTS.simple_shelley_output],
                 fee: FEE,
                 ttl: TTL,
-                certificates: [SAMPLE_CERTIFICATES.stake_deregistration_script],
+                certificates: [SAMPLE_CERTIFICATES.stake_deregistration_conway_script],
                 protocolMagic: PROTOCOL_MAGICS.mainnet,
                 networkId: NETWORK_IDS.mainnet,
                 signingMode: CardanoTxSigningMode.MULTISIG_TRANSACTION,
                 additionalWitnessRequests: ["m/1854'/1815'/0'/0/0", "m/1854'/1815'/0'/2/0"],
             },
             result: {
-                hash: 'c4e70484c964eca910219047542632ac9a9ac81f11f5d5afd8bb1b0ef4366d69',
+                hash: '4c71346b661d4870e3211465a297eb89f1596e30c28753a6585e45fb2db7c5bf',
                 witnesses: [
                     {
                         type: 1,
                         pubKey: 'b10be5c0d11ad8292bbe69e220ca0cfbe154610b3041a8e72f9d515c226ab3b1',
                         signature:
-                            '059fa17fb8e8302083d110ec4587d6ce80b3bc15baa75e0a2d449df190ce462d0e6ebc67d96f74fa6ce0b149714d1ef24f40c24846fef9d58405c6e2287e540b',
+                            'c98e3d9c6f174cdc6f79b87205590dcb98c1ceda8a5f061a8821390869f9d3c8d3cc775f765061f250f6106f70f811f8003616de44383f148b39bf4c6dea7c0c',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'f2ef4ecd21ad28a8d270ca7be7e96c87f60dc821e13c0d0c5870344e9693637c',
                         signature:
-                            'dc51848d3257f8f6783d6a53736ba638bc62c7098e5ec6d4d2b313520c78c689942f6e2542ba2b6b9749b7a57d4c8658c84fbc5b1e2847159eb0c256298bcd01',
+                            '8403dc08cf0d06d2cdff979489d327f764c4f22c2db2996b628fd89f5af45d5208cf8becb8bef7ef742ddeba079d3efa126766bca106a63c0eea28511d26dc0f',
                         chainCode: null,
                     },
                 ],
                 auxiliaryDataSupplement: undefined,
             },
+            legacyResults: [legacyResults.beforeConway],
         },
 
         {
@@ -1816,7 +1763,7 @@ const cardanoSignTransaction: TestCase = {
                 outputs: [SAMPLE_OUTPUTS.simple_shelley_output],
                 fee: FEE,
                 ttl: TTL,
-                certificates: [SAMPLE_CERTIFICATES.stake_deregistration_script],
+                certificates: [SAMPLE_CERTIFICATES.stake_deregistration_conway_script],
                 withdrawals: [SAMPLE_WITHDRAWALS.script],
                 protocolMagic: PROTOCOL_MAGICS.mainnet,
                 networkId: NETWORK_IDS.mainnet,
@@ -1824,25 +1771,26 @@ const cardanoSignTransaction: TestCase = {
                 additionalWitnessRequests: ["m/1854'/1815'/0'/0/0", "m/1854'/1815'/0'/2/0"],
             },
             result: {
-                hash: 'e02d252c5cad2a4d8f163069cd7f0822c7876d16af9ad8ac2d461655812b2d1b',
+                hash: 'e40db7c6dd34e9c0d197ece186a94beb8e4527f3ec20fb592b0817e64eb5253e',
                 witnesses: [
                     {
                         type: 1,
                         pubKey: 'b10be5c0d11ad8292bbe69e220ca0cfbe154610b3041a8e72f9d515c226ab3b1',
                         signature:
-                            '882994b27b1886a2f7ae3b42e08f3ce2c9c5b7d82e467135e0069f396a18f89696e882dbeadce0b3af8a10edbfb55057e6909e8232ac0107cc4fbf647493720b',
+                            '5cb332a381501818b07651681e3da519a51bcb520654119e5bbf13e4ba4857e4f1be76467987ecbc0c6dd90062dc6e47399047cc3fc4a6d07f2fffc3f34ede01',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'f2ef4ecd21ad28a8d270ca7be7e96c87f60dc821e13c0d0c5870344e9693637c',
                         signature:
-                            'cc119eb4e7f27d5c316a5d1301850a2f3e4d08c267d5422cae8e4f00178a55d053a2288ed0a55fc8ec05bd8c1cd5fee5a713da85d489a2a02ac273866e36ae06',
+                            '6ba95eabdac5abfa499ec73596b767490b93146e6e6503c1f6a4cd1c55e0705159b8a998c35ff2b484e34058249e211cc19b8fcce18630982a2804781bed5d07',
                         chainCode: null,
                     },
                 ],
                 auxiliaryDataSupplement: undefined,
             },
+            legacyResults: [legacyResults.beforeConway],
         },
 
         {
@@ -1857,8 +1805,8 @@ const cardanoSignTransaction: TestCase = {
                 ttl: TTL,
                 validityIntervalStart: VALIDITY_INTERVAL_START,
                 certificates: [
-                    SAMPLE_CERTIFICATES.stake_registration_script,
-                    SAMPLE_CERTIFICATES.stake_deregistration_script,
+                    SAMPLE_CERTIFICATES.stake_registration_conway_script,
+                    SAMPLE_CERTIFICATES.stake_deregistration_conway_script,
                     SAMPLE_CERTIFICATES.stake_delegation_script,
                 ],
                 withdrawals: [SAMPLE_WITHDRAWALS.script],
@@ -1878,32 +1826,33 @@ const cardanoSignTransaction: TestCase = {
                 includeNetworkId: true,
             },
             result: {
-                hash: 'c3637e34529fae17dbbb90c58307df0cf3b818f4c034860fff362d1ea864cca4',
+                hash: '36894005b63d47eb3c5fc765709506c616377590eaa3ad82a43c84bc4978ce8a',
                 witnesses: [
                     {
                         type: 1,
                         pubKey: 'b10be5c0d11ad8292bbe69e220ca0cfbe154610b3041a8e72f9d515c226ab3b1',
                         signature:
-                            '58bc9f1c39f2cd4248ad79a5f6a4733a6e751e86b09163e468b92ec1079590f6052f30f9a782812ba1b553f1c5f22cad807af97494cf8a0a26bf123bc2f60202',
+                            '0316081b1c682c084215d9f31344a1a486ea7a4a8c7493d8ed5731eb187789cc36c850641cd67ad63774d40a91220000bb85a476d83ac6dad0bfdf15996bc004',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'f2ef4ecd21ad28a8d270ca7be7e96c87f60dc821e13c0d0c5870344e9693637c',
                         signature:
-                            '8b3e5b1b013d7456c1b0d67a334af725e3e1d3ea9a4a8ff05889314691f797cb49fff2cc10764133bce154db5e0eb91e4c1982cf53e6578648cf1f251f37020a',
+                            '70d79f341c054679bf1fcadcea5a16b4387c82ac0e3e96cc86800f64488c37f29501888db32645441e144146bcfb466864cbc0012aa9d4c2e8de5b4047f5bc05',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'b75258e4f61eb7b313d8554c2fe10673cf214ca2d762bfd53ec3b7846e2ee872',
                         signature:
-                            'cb3daca29e217a9f0c7e5ad47b0d07827ce8937d252ba6e32415f4613e8e6675e1b3964d28b354d338bae623bba1c30bf47a37818b56602a6e7ba7ff081aa605',
+                            'dc8f4790e3b0f725c10f6024eb56526111ab551842e82cc08a2820e0407b5f7d14f0ccec21ee3361dae8682c75965fa57a8283761e84a0f7e75568abe45dee00',
                         chainCode: null,
                     },
                 ],
                 auxiliaryDataSupplement: undefined,
             },
+            legacyResults: [legacyResults.beforeConway],
         },
 
         {
@@ -2080,9 +2029,9 @@ const cardanoSignTransaction: TestCase = {
                 fee: FEE,
                 ttl: TTL,
                 certificates: [
-                    SAMPLE_CERTIFICATES.stake_registration,
+                    SAMPLE_CERTIFICATES.stake_registration_conway,
                     SAMPLE_CERTIFICATES.stake_delegation,
-                    SAMPLE_CERTIFICATES.stake_deregistration,
+                    SAMPLE_CERTIFICATES.stake_deregistration_conway,
                 ],
                 withdrawals: [SAMPLE_WITHDRAWALS.basic],
                 auxiliaryData: {
@@ -2110,34 +2059,34 @@ const cardanoSignTransaction: TestCase = {
                 signingMode: CardanoTxSigningMode.ORDINARY_TRANSACTION,
             },
             result: {
-                hash: 'f98e1b5edfd376356eb211103bfae679380929bf7fbc40b3355a68e98111d091',
+                hash: '6ee80afd1f3d2856648c1b2005934ec7f17d3d34283f4ec2ee7840f25b13eb36',
                 witnesses: [
                     {
                         type: 1,
                         pubKey: '5d010cf16fdeff40955633d6c565f3844a288a24967cf6b76acbeb271b4f13c1',
                         signature:
-                            '448d2e063f1dbc8662a9f6dea887549cbee7d8e4254124dd1aed08330f4ce165531a846b4ebc42e9944d85b99e878b4255860b960c5f4bd94d4feeb42295d402',
+                            '890085b9246500a901a4de71aafa004e97fbc5f124cb2103fa11f40d082b4803e02e854ad20941e4390f29d7df70081fa0667129c6858e11d08e667f171ee502',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: '36a8ef21d5b98fdf23a27325cf643deaac35e912c835e35037f23d1061ae5b16',
                         signature:
-                            '5ba01fe1a043d3851236395a22982bfdf9d58d80ee963c042e2aa3bc0f8b35b99be18319710ade92edcf49b7185b5e8d91710f3acaa8d9e0f41bad1e3271a801',
+                            'c5978cd60f4ce49f78f9459ae0d9e4fa35c7d2a28ec778417d6a8c8f92a992e7b7b57d97204d6b3b860e0c690d73b4ce65f7fc6b0724d00134459b31620a3802',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'e90d7b0a6cf831b0042d37961dd528842860e77914e715bcece676c75353b812',
                         signature:
-                            '5595ab117629c0a3743e7081b315d937451d546525db43b7253a76662a24100d23baeaf232dc2cccfbdd624ec3439a20a3ca0914b71df0a766ba08f444d1a60d',
+                            '89a0ea08cc489ac793c9a5ac21e73047845b76b4f37d1257958c069f33678da08d394aecf1429b84254416663bfb2ae83b930d3fa558c831b5380d2f1d4ecf01',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'bc65be1b0b9d7531778a1317c2aa6de936963c3f9ac7d5ee9e9eda25e0c97c5e',
                         signature:
-                            'a130822ccf92dee7a9c357432c7e4b4c6f21fc6efac9c548d00162569bc748b19384ccdf6c132d68b04526658c3766e40cef7b45f73f5398b0db946469343005',
+                            '8bc7e4d83e2759c246c928a3b1523961f0d5662fd0d447ece4e0b035bba8b2c488389023ed90b5bec7d4e26b2e0ccdc2793d61c6ec2dc9d766339ef38988690c',
                         chainCode: null,
                     },
                 ],
@@ -2149,6 +2098,7 @@ const cardanoSignTransaction: TestCase = {
                         '3064949c9f186138f95e228075d0119dd5cb50e1b7e75d24d569fa547e018a597615da7c79a39ca8e394ee1ba8acb83e70be80f37e69aef3b86e7c4a6bd44903',
                 },
             },
+            legacyResults: [legacyResults.beforeConway],
         },
 
         {
@@ -2262,7 +2212,7 @@ const cardanoSignTransaction: TestCase = {
                 outputs: [SAMPLE_OUTPUTS.simple_shelley_output],
                 fee: FEE,
                 ttl: TTL,
-                certificates: [SAMPLE_CERTIFICATES.stake_registration_script],
+                certificates: [SAMPLE_CERTIFICATES.stake_registration_conway_script],
                 protocolMagic: PROTOCOL_MAGICS.mainnet,
                 networkId: NETWORK_IDS.mainnet,
                 signingMode: CardanoTxSigningMode.PLUTUS_TRANSACTION,
@@ -2271,25 +2221,26 @@ const cardanoSignTransaction: TestCase = {
                 additionalWitnessRequests: ["m/1854'/1815'/0'/0/0"],
             },
             result: {
-                hash: 'bb3641fac12c97ff6282030cc329865c9358891d75a4f4994592cbda3c17ad3d',
+                hash: 'df693479fbaa49fe1596f6b4ce00afe59e8b97ea4877be112fa5141c68732d7b',
                 witnesses: [
                     {
                         type: 1,
                         pubKey: '5d010cf16fdeff40955633d6c565f3844a288a24967cf6b76acbeb271b4f13c1',
                         signature:
-                            '929c5cf0ab54d17223391d635a984c52e0d208273ec2b1681dbbb5c5945b8a6f423caaa7b916beb2337e381bfb7a365abe71a218c84bd9c959b8c6a77608d201',
+                            '3f68fb9128b3daa67cca94bfa96a22efb77f41258cdac828994ef7ddbb24c3e4e1d38ac11fe4bf7a0909d8a9246bb3460aad749fa117b2bef9bc063972dd8c01',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'b10be5c0d11ad8292bbe69e220ca0cfbe154610b3041a8e72f9d515c226ab3b1',
                         signature:
-                            '1ed19c09e302c3f09b9209d25bdf4df067401db1fb2c4fd99a7d0a605092be854cab36ebcdd5ba72e5c42114f99621a3e521cc6a2327fd0c1eb735e73175a201',
+                            '1f1272cb0e43604f7d22b38c10010a6005b4b35e91f79d354b0a48e1bf3c826cd5743b2c47d836fd508d370636ac2a564809f2dc720ecf7953ea8340af213707',
                         chainCode: null,
                     },
                 ],
                 auxiliaryDataSupplement: undefined,
             },
+            legacyResults: [legacyResults.beforeConway],
         },
 
         {
@@ -2300,7 +2251,7 @@ const cardanoSignTransaction: TestCase = {
                 fee: FEE,
                 ttl: TTL,
                 certificates: [
-                    SAMPLE_CERTIFICATES.stake_registration_script,
+                    SAMPLE_CERTIFICATES.stake_registration_conway_script,
                     SAMPLE_CERTIFICATES.stake_delegation_script,
                 ],
                 protocolMagic: PROTOCOL_MAGICS.mainnet,
@@ -2311,32 +2262,33 @@ const cardanoSignTransaction: TestCase = {
                 additionalWitnessRequests: ["m/1854'/1815'/0'/0/0", "m/1854'/1815'/0'/2/0"],
             },
             result: {
-                hash: '1508afe08c30bc41574f311752e62f6dea1e65970bc29efb33e296e7f160b433',
+                hash: '3180d5bd2b9223b673ff3ad60fa287a6e316f2a79ceb4dd05f628aab1474e094',
                 witnesses: [
                     {
                         type: 1,
                         pubKey: '5d010cf16fdeff40955633d6c565f3844a288a24967cf6b76acbeb271b4f13c1',
                         signature:
-                            '438787bb03133652ae21d7e96c9affc87f8c567d57d487e8bb2a9a6ab46ec5d58d6fc83ea60c5be1d80a1b1daba049a8a9c911e53832d5ee94b897ed6b6d7305',
+                            '2b6a46c21340031ac54131728c1b5da5e74b4d1be1624136cbd9438ad2a64bf3d5301fdfe5d33cf78474cb87679f871080b8fc1ae53328324f29f0d882775a0f',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'b10be5c0d11ad8292bbe69e220ca0cfbe154610b3041a8e72f9d515c226ab3b1',
                         signature:
-                            '728c37c2053a87ecede6c660cb50b2863bc50a9c7a63593f2b7e07a1e8b0787150cf48a8b836c83586b470b43bcad65f68522478b0a8aad94f6f124244cf4b07',
+                            'f1bed392e4ac523e2fc6881ad1c14260e095f0d6c3ef10e011c49944474db467d4958f1013a1d86b7cb32269adb51db116d414fd850c32a615f8622c62c51602',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'f2ef4ecd21ad28a8d270ca7be7e96c87f60dc821e13c0d0c5870344e9693637c',
                         signature:
-                            'd570d163a74a9703a991ee74e7e50a67e1cd01290d879452a3ee1cb046a5a4711a1e89e90748f3bb11086d35b7f6343040886fcd3003fb1e8930258b6d06b60f',
+                            'e8e5c9ce4d60e2cbd6f555f7d1a24ad679cc03e604df57fbd2e401b4e0bdd1bad78200659baffe3034c4fb61b2144a8eca0bc44ee15bf6c67126e1f1bde94306',
                         chainCode: null,
                     },
                 ],
                 auxiliaryDataSupplement: undefined,
             },
+            legacyResults: [legacyResults.beforeConway],
         },
 
         {
@@ -2346,7 +2298,7 @@ const cardanoSignTransaction: TestCase = {
                 outputs: [SAMPLE_OUTPUTS.simple_shelley_output],
                 fee: FEE,
                 ttl: TTL,
-                certificates: [SAMPLE_CERTIFICATES.stake_deregistration_script],
+                certificates: [SAMPLE_CERTIFICATES.stake_deregistration_conway_script],
                 protocolMagic: PROTOCOL_MAGICS.mainnet,
                 networkId: NETWORK_IDS.mainnet,
                 signingMode: CardanoTxSigningMode.PLUTUS_TRANSACTION,
@@ -2355,32 +2307,33 @@ const cardanoSignTransaction: TestCase = {
                 additionalWitnessRequests: ["m/1854'/1815'/0'/0/0", "m/1854'/1815'/0'/2/0"],
             },
             result: {
-                hash: '077c9e912f66f69d78c939c8368b164a9734b05ce95a859ee95dbeea48819f45',
+                hash: 'ca8bc39049d09b7e8666d141b3fa9e512f1a84b386a045566535286df9e235e9',
                 witnesses: [
                     {
                         type: 1,
                         pubKey: '5d010cf16fdeff40955633d6c565f3844a288a24967cf6b76acbeb271b4f13c1',
                         signature:
-                            '4552cbea3af1224153a15ff0b99fd03a51f3cbd626205ad278e97b7e162428a6907ef68d2e4ca4740c6554f3b8df2e2035a72fd2652739bc713c163497c5760b',
+                            '8e179621749c006064ecf902d8e1a93c14bc28da81caee72fce64c01bbe19a9c1f7afb5c2b0141910e3117f995c10284b8a5c80832811d2a98e4ca2e6483cb01',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'b10be5c0d11ad8292bbe69e220ca0cfbe154610b3041a8e72f9d515c226ab3b1',
                         signature:
-                            '0c140e1f59b2c0a9f0573ddb51357387de9388c7acd920ffd99efe39cab21b90afeaf3ed576ab11d2350f94fe731c70e8b7a57a328ec0722720fa854e6acce0f',
+                            '9d8d3ccdda2e8ebeb5c928c3a68baaeba1e2b62f20cff500fe66247adba90f34eb4e95de4676a23c014d6a9af34923e611c09e68c25a1e008a7bf888b1d24901',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'f2ef4ecd21ad28a8d270ca7be7e96c87f60dc821e13c0d0c5870344e9693637c',
                         signature:
-                            '35bc8f64f4a9d5200a5e363e7ec500ed718c5264c2d7aa51426c5cc19ba74259fe89a2c26f9120f3dd9fccb41a33efdede38d15bf02818866d663533efdc150b',
+                            '1eb095e5cb1cc195b3a3c6005d956b8096d6bdc7f7a9fb18660862d83e314aa055db39c641a4fc93f811a6f49c4d305453c395db15a0886bce8d062f7e120605',
                         chainCode: null,
                     },
                 ],
                 auxiliaryDataSupplement: undefined,
             },
+            legacyResults: [legacyResults.beforeConway],
         },
 
         {
@@ -2390,7 +2343,7 @@ const cardanoSignTransaction: TestCase = {
                 outputs: [SAMPLE_OUTPUTS.simple_shelley_output],
                 fee: FEE,
                 ttl: TTL,
-                certificates: [SAMPLE_CERTIFICATES.stake_deregistration_script],
+                certificates: [SAMPLE_CERTIFICATES.stake_deregistration_conway_script],
                 withdrawals: [SAMPLE_WITHDRAWALS.script],
                 protocolMagic: PROTOCOL_MAGICS.mainnet,
                 networkId: NETWORK_IDS.mainnet,
@@ -2400,32 +2353,33 @@ const cardanoSignTransaction: TestCase = {
                 additionalWitnessRequests: ["m/1854'/1815'/0'/0/0", "m/1854'/1815'/0'/2/0"],
             },
             result: {
-                hash: '978a642582aa183a26768e3d22ff964cb8c8db1fb94abb571355ad7bfc8d3020',
+                hash: '8d7654db5e3251190782ae84d09cbba2f6728e00ffb44de920a7350c9ce2b09e',
                 witnesses: [
                     {
                         type: 1,
                         pubKey: '5d010cf16fdeff40955633d6c565f3844a288a24967cf6b76acbeb271b4f13c1',
                         signature:
-                            '6d04fcde8a22e2170d9639b4422737d784b7f11496374d8466a233b635274c84848697c891a5c687d35e304b57cf80af62d4f80badc2b62e07484583ed313c0c',
+                            'd3e26b6fcb6fbe45d818dc085b86310efbf1ea67156e563f09710d09fe6de0d9f8e295d06eed46572ceba7e1af84a3743ab0c800656143280e4e46cef6a19e00',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'b10be5c0d11ad8292bbe69e220ca0cfbe154610b3041a8e72f9d515c226ab3b1',
                         signature:
-                            '9d16583fbb3bacbba6fa23e22133d449235cf56b5262a40df158b92311ee3319427496f0a0740382c9915ea41387ef71e6b6a9e0c1d836b478bfbca3d27e4b0f',
+                            '6d874c8d4f6476e01bd62421ed01b33bf33bd4e8803553bd87a39e3d7fe0e69c9401d3004ace8e650f406d66c2a52eef91a4b332d0407851693e38c523498007',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'f2ef4ecd21ad28a8d270ca7be7e96c87f60dc821e13c0d0c5870344e9693637c',
                         signature:
-                            'eb97a4bdde77feb6116bbfbd2dce81419e0fae77bb54ed6ed7ad3b23de054eb3ada57d35ec73307f761c807ddb87d88e3bd434f164d524b76174916665af2406',
+                            '3d68314b6b453fa24624087d1ff036badf55a6621b719c087e609b7fe11260d84686b51ba077330293b08544d16fcfb98a73c9a327b5510a3b3ed01332d4900b',
                         chainCode: null,
                     },
                 ],
                 auxiliaryDataSupplement: undefined,
             },
+            legacyResults: [legacyResults.beforeConway],
         },
 
         {
@@ -2435,7 +2389,7 @@ const cardanoSignTransaction: TestCase = {
                 outputs: [SAMPLE_OUTPUTS.simple_shelley_output],
                 fee: FEE,
                 ttl: TTL,
-                certificates: [SAMPLE_CERTIFICATES.stake_deregistration],
+                certificates: [SAMPLE_CERTIFICATES.stake_deregistration_conway],
                 withdrawals: [SAMPLE_WITHDRAWALS.basic],
                 protocolMagic: PROTOCOL_MAGICS.mainnet,
                 networkId: NETWORK_IDS.mainnet,
@@ -2445,39 +2399,40 @@ const cardanoSignTransaction: TestCase = {
                 additionalWitnessRequests: ["m/1854'/1815'/0'/0/0", "m/1854'/1815'/0'/2/0"],
             },
             result: {
-                hash: '782d27250d487d1feec96a44aeda4e796f3f97cbeedc9eaf0f4cd2ec6f399106',
+                hash: 'f3916f21ef3dad904e459618b0cc64f62703c1dde3b64d349aa32b8c3aa135cf',
                 witnesses: [
                     {
                         type: 1,
                         pubKey: 'bc65be1b0b9d7531778a1317c2aa6de936963c3f9ac7d5ee9e9eda25e0c97c5e',
                         signature:
-                            '03a62ab84cbc9f3f1819b7fd68f2bfeca545a97967d824644f3362488763d8d88597cf19661e4c200eccf9a1e747666916099b604e849ae94a286dc935de8a0d',
+                            'ef8c5f7254164dae3917145d876f7475a3d453eb24d2c6b5e05ce142606d58de717f2a5f2aba3cfa531dc7fbf00534b6c095ef1cb13f5932c9c650feaaae2406',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: '5d010cf16fdeff40955633d6c565f3844a288a24967cf6b76acbeb271b4f13c1',
                         signature:
-                            'b00848c888bdad1036335bf3f085af00080e448a223187475c6e898aa2a0a6587a28234ac6c7c918847ea00e497b515854ce86471d5860e014d4336fa171fd0d',
+                            '3fd9c33c8e3dcfe2a06ee8757f9175edccc8054591b31cdc0a9357ba1296f135ca3570de66d78e3bfa018b448c89e0b1d77a840e0f748626251ae1f7fb63160d',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'b10be5c0d11ad8292bbe69e220ca0cfbe154610b3041a8e72f9d515c226ab3b1',
                         signature:
-                            '8abf56dadd52259a404563eda52a39631875e36cadd2050829cf755906c5dba91a99834ef3c0e6e507fdc36ed7e8c4880fb8d8834a48dc2315d7201dd6308c00',
+                            '851a877a8a1a44d3a75352dc3eef93d55cc9feaa786e7220ec4ba1f87106530d501e5d5be8cd9f525353c1ebb2d4b3e3c79cba8fbc4b6f5e268f62a1aaca570c',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'f2ef4ecd21ad28a8d270ca7be7e96c87f60dc821e13c0d0c5870344e9693637c',
                         signature:
-                            '0b045abaa864a00badd747bdcbc67870336cd94b83f58a5d84cfbfac9e9ba53f8e18175eb630928696072831d9697c1fa33b745a12d6dde2cc6722dd0bed3409',
+                            'a9aee25fd4df8f5cfb5c7f0206c95bd923716595a00723f087d905907a48042ada48fe13236005229a8cebf78ac81d838b9bff22c8610a6763ef31abbf034c01',
                         chainCode: null,
                     },
                 ],
                 auxiliaryDataSupplement: undefined,
             },
+            legacyResults: [legacyResults.beforeConway],
         },
 
         {
@@ -2487,7 +2442,7 @@ const cardanoSignTransaction: TestCase = {
                 outputs: [SAMPLE_OUTPUTS.simple_shelley_output],
                 fee: FEE,
                 ttl: TTL,
-                certificates: [SAMPLE_CERTIFICATES.stake_deregistration_key_hash],
+                certificates: [SAMPLE_CERTIFICATES.stake_deregistration_conway_key_hash],
                 withdrawals: [SAMPLE_WITHDRAWALS.key_hash],
                 protocolMagic: PROTOCOL_MAGICS.mainnet,
                 networkId: NETWORK_IDS.mainnet,
@@ -2497,32 +2452,33 @@ const cardanoSignTransaction: TestCase = {
                 additionalWitnessRequests: ["m/1854'/1815'/0'/0/0", "m/1854'/1815'/0'/2/0"],
             },
             result: {
-                hash: 'fdcfc5a84caaf8b4ee5efbafb0bc0118eb4e0fec88312429de60ebf34f60e44f',
+                hash: '8a8b24381b70cfd8deafe48c139df5ec7ad5121e1b6e2df7ae107abad83f3404',
                 witnesses: [
                     {
                         type: 1,
                         pubKey: '5d010cf16fdeff40955633d6c565f3844a288a24967cf6b76acbeb271b4f13c1',
                         signature:
-                            '9a69dbfb8b61ae7269f3d17c7821b670697382a77584a2fde58bb5cd5b15e8cd08c04a9baaa416b45498649961f1362641e5d2e01dee6f949ac5809ecb0ede02',
+                            'a0967f227bcf91b80f4b49f2688f45879533d198654aeb42dd1d626572d6b7f0a2c8ea3bd90ef120715e1ce8d3c8a735c559c88fb2d70e6c782398d02ca4ff07',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'b10be5c0d11ad8292bbe69e220ca0cfbe154610b3041a8e72f9d515c226ab3b1',
                         signature:
-                            '79a4671f3703f6fe1d67768eed906cf1fdd230655be54360d5e512dd040f5f27022cff99d0ddb073ac58c72d1aecdccc3dff29d49b274214367475767fdd1c0e',
+                            '3396715e20cb6f6e40b0cfdc767bd8ec8e6ebb6304f208b9facb38f947ca64280178f986626ed6f0887bb7fd282b44a86e9346ff6d542e1bb0a92631bdcc7e00',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'f2ef4ecd21ad28a8d270ca7be7e96c87f60dc821e13c0d0c5870344e9693637c',
                         signature:
-                            'c8fc1809c122e6040e564b9226fcdf215075ffa418fc21c74fd04a8d804a989fc005963f1803fcb2fc1b017ff20c5d1bc0fe7a8d20b284210ed89405f5269c02',
+                            'b8416b4cc480f873641314e4440398c86fdd656b9278df7257d3e4399fa5e936b1fa32bece707e60af5e1f13887975128ffbb6c956e09c1b2b556af3b6241603',
                         chainCode: null,
                     },
                 ],
                 auxiliaryDataSupplement: undefined,
             },
+            legacyResults: [legacyResults.beforeConway],
         },
 
         {
@@ -2629,7 +2585,7 @@ const cardanoSignTransaction: TestCase = {
                 outputs: [SAMPLE_OUTPUTS.simple_shelley_output],
                 fee: FEE,
                 ttl: TTL,
-                certificates: [SAMPLE_CERTIFICATES.stake_deregistration_script],
+                certificates: [SAMPLE_CERTIFICATES.stake_deregistration_conway_script],
                 withdrawals: [SAMPLE_WITHDRAWALS.script],
                 protocolMagic: PROTOCOL_MAGICS.mainnet,
                 networkId: NETWORK_IDS.mainnet,
@@ -2644,60 +2600,61 @@ const cardanoSignTransaction: TestCase = {
                 additionalWitnessRequests: ["m/1852'/1815'/0'/0/3", "m/1854'/1815'/0'/0/3"],
             },
             result: {
-                hash: '37face132b208b869d0c11fcab487648067e6978df37b5347bde2964902cc9da',
+                hash: '9cb675299c39c0f3e954ec6e5c0ce4c9b76e0ab396274123e47708c675492c8b',
                 witnesses: [
                     {
                         type: 1,
                         pubKey: '5d010cf16fdeff40955633d6c565f3844a288a24967cf6b76acbeb271b4f13c1',
                         signature:
-                            '21bb9cd8950b7fcb87a18fd061cc022e58de5f01f24d85c88148b84c4ce98cf646754a86c5bb70eae156a3b9e6676c9d817e2adcf47dd538dc54042a1fe2fc07',
+                            '3b0b44d3bd4aff51623bacf3f53b7f200115903b780340b1baa1a008461634698f11a676f7f321a0c1612bea48d8b5302f15fc3caadf9d0d2b8ddd155b9bb30f',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: '36a8ef21d5b98fdf23a27325cf643deaac35e912c835e35037f23d1061ae5b16',
                         signature:
-                            '7075c37f7ea5c2def45249792c36b97a787e9fe99bd85f0629d31e81a42e3c07754b231b197c53e4a86219782c356eb5efc8792319da25206e8ce151da01880c',
+                            '623373762dbaac1d51cf967fe0aa885365731890b3ae5527d4df34cc2792215ae6d7acffd7665bdbe3d905354e353f202991316ef6122f6f6bfa637e14d6510e',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'e90d7b0a6cf831b0042d37961dd528842860e77914e715bcece676c75353b812',
                         signature:
-                            '8725de956178b26539901d0f74a5094d7eacd482e3f7c62a48aac782ee89f25071f2ab9852ea876bdde3501e82e9978bc22ba672b16c25e65d2413ff6f74c00a',
+                            '4a80addbb8880e708e5bf7fd03b3c10ae7fbcc657daa35c0eabec6d2bdc8b044048145beae5f13c4515a7316fdd33e0ee39a59290e943c2e4a31197bb90a9c07',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'e03c8b809288457c44e6dac9bc03d7c91cc0b26b482ae370f6b58da7c1fa90ec',
                         signature:
-                            'cfc5fc39fd2cacf0ed8ce628a3ef4976f36be33b35357b1cae91752490fc222615f936af858caeefa48b27be949f49c1e165510854f41bc44c6ee447647e3e0b',
+                            '70ec90af594fd41327f5125468c29984a3d2616b71a0062915c654305da2410bdd7bcf9bd88fb6877e34cf3dc584c5ac3d85b12069d3ed9dbb377b816ef84901',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: 'b75258e4f61eb7b313d8554c2fe10673cf214ca2d762bfd53ec3b7846e2ee872',
                         signature:
-                            '0a2934ab1262f829e63d83111db991d71a067e854dbbecd490c2f94331699213fb5b6da317eb9b9a20b6de20c3dc2512547603ba6838c872281604285a830101',
+                            '7a44869898e8ea1fd66444b3695ce0c6e2a09f90cc2f7d29f25998280f7ec283b3ce6015f4c8a16123cf54ee2c6fa1fc54e47498b7163ace45febae92b42d309',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: '10ae189d1d30bef9214e006a0287fc5f2caf56576f04c9d3ef381f0f67856166',
                         signature:
-                            '446ee208d7b5ac79509f1b6218c34929e382932cbb4d7278241fcf66fee2417d72bccc76d265828a525017aba9ee1ef08708a3a51162907023969eefa9ebee04',
+                            'b165ec8094f146c3500cc437256251e0232b83bead9099334fdb81134670f42a6d3bdff1b48880930b0478e3c039e5fe1016d9e69d4d2b20c99a29a135f2cc00',
                         chainCode: null,
                     },
                     {
                         type: 1,
                         pubKey: '6ca4df772965773f096792f45f5241e01aa065ccb6ac12091483e418a04721e9',
                         signature:
-                            '2f5c120e60211d14cd47a405f79e59cae591bb83599972b62c0027c2864794cc1d2b3d5659f5e56c76f39b71f113f3b1ede12390f2fccc143c52d37606d02803',
+                            'a37be4c247d557f0884075bb54c8115d8fdbcf5e628379a70b2c7aba9b0ee67b49f74bc1da737cd4a8248a3c973b696bd9f594d346ca67dd6eebe6196395760a',
                         chainCode: null,
                     },
                 ],
                 auxiliaryDataSupplement: undefined,
             },
+            legacyResults: [legacyResults.beforeConway],
         },
 
         {

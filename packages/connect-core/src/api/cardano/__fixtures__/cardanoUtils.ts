@@ -109,43 +109,6 @@ export const transformUtxos = [
 
 export const prepareCertificates = [
     {
-        description: 'stake registration + delegation',
-        certificates: [
-            {
-                type: 0,
-                path: "m/1852'/1815'/8'/2/0",
-            },
-            {
-                type: 2,
-                path: "m/1852'/1815'/8'/2/0",
-                pool: '26b17b78de4f035dc0bfce60d1d3c3a8085c38dcce5fb8767e518bed',
-            },
-        ],
-        result: [
-            {
-                type: 0,
-            },
-            {
-                type: 2,
-                pool: '26b17b78de4f035dc0bfce60d1d3c3a8085c38dcce5fb8767e518bed',
-            },
-        ],
-    },
-    {
-        description: 'stake deregistration (not used, just for the coverage)',
-        certificates: [
-            {
-                type: 1,
-                path: "m/1852'/1815'/8'/2/0",
-            },
-        ],
-        result: [
-            {
-                type: 1,
-            },
-        ],
-    },
-    {
         description: 'Conway stake registration + delegation + vote delegation',
         certificates: [
             {
@@ -286,6 +249,16 @@ export const prepareCertificates = [
 ];
 
 export const prepareCertificatesErrors = [
+    {
+        description: 'legacy stake registration',
+        certificates: [{ type: 0, path: "m/1852'/1815'/8'/2/0" }],
+        error: 'STAKE_REGISTRATION (0) and STAKE_DEREGISTRATION (1) are not accepted since the Dijkstra hard fork',
+    },
+    {
+        description: 'legacy stake deregistration',
+        certificates: [{ type: 1, path: "m/1852'/1815'/8'/2/0" }],
+        error: 'STAKE_REGISTRATION (0) and STAKE_DEREGISTRATION (1) are not accepted since the Dijkstra hard fork',
+    },
     {
         description: 'Conway stake registration without deposit',
         certificates: [{ type: 7, path: "m/1852'/1815'/8'/2/0" }],

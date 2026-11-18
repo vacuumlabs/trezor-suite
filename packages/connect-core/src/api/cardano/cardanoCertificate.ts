@@ -155,16 +155,13 @@ const LEGACY_STAKE_CERTIFICATE_TYPES: PROTO.CardanoCertificateType[] = [
     PROTO.CardanoCertificateType.STAKE_DEREGISTRATION,
 ];
 
-// Called once per signing request rather than from transformCertificate, so a transaction with
-// several legacy certificates logs a single warning.
-export const warnAboutLegacyStakeCertificates = (certificates: CardanoCertificate[]) => {
-    const hasLegacyStakeCertificate = certificates.some(certificate =>
-        LEGACY_STAKE_CERTIFICATE_TYPES.includes(certificate.type),
-    );
-
-    if (hasLegacyStakeCertificate) {
-        console.warn(
-            'Cardano certificate types STAKE_REGISTRATION (0) and STAKE_DEREGISTRATION (1) are deprecated and rejected by the ledger after the Dijkstra hard fork. Use STAKE_REGISTRATION_CONWAY (7) or STAKE_DEREGISTRATION_CONWAY (8) with deposit.',
+// Since the Dijkstra hard fork the ledger fails to decode a transaction containing these, so they
+// are rejected before reaching the device.
+export const rejectLegacyStakeCertificate = (certificate: CardanoCertificate) => {
+    if (LEGACY_STAKE_CERTIFICATE_TYPES.includes(certificate.type)) {
+        throw ERRORS.TypedError(
+            'Method_InvalidParameter',
+            'STAKE_REGISTRATION (0) and STAKE_DEREGISTRATION (1) are not accepted since the Dijkstra hard fork, use STAKE_REGISTRATION_CONWAY (7) or STAKE_DEREGISTRATION_CONWAY (8) with deposit',
         );
     }
 };
@@ -174,6 +171,7 @@ export const transformCertificate = (
     certificate: CardanoCertificate,
 ): CertificateWithPoolOwnersAndRelays => {
     Assert(CardanoCertificate, certificate);
+    rejectLegacyStakeCertificate(certificate);
 
     if (certificate.type === PROTO.CardanoCertificateType.STAKE_DELEGATION) {
         if (!certificate.pool) {

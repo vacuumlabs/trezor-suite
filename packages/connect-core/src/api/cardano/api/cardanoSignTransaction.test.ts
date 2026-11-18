@@ -32,43 +32,16 @@ const createMethod = (certificates: CardanoCertificate[]) =>
         },
     } as any);
 
-describe('CardanoSignTransaction legacy stake certificates', () => {
-    let warn: jest.SpyInstance;
-
-    beforeEach(() => {
-        warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    });
-
-    afterEach(() => {
-        warn.mockRestore();
-    });
-
-    it('warns once per call', () => {
-        createMethod([
-            { type: PROTO.CardanoCertificateType.STAKE_REGISTRATION, path: STAKING_PATH },
-            { type: PROTO.CardanoCertificateType.STAKE_DEREGISTRATION, path: STAKING_PATH },
-        ]);
-
-        expect(warn).toHaveBeenCalledTimes(1);
-        expect(warn).toHaveBeenCalledWith(
-            expect.stringContaining('STAKE_DEREGISTRATION_CONWAY (8)'),
+describe('CardanoSignTransaction stake certificates', () => {
+    it.each([
+        PROTO.CardanoCertificateType.STAKE_REGISTRATION,
+        PROTO.CardanoCertificateType.STAKE_DEREGISTRATION,
+    ])('rejects legacy certificate type %s', type => {
+        expect(() => createMethod([{ type, path: STAKING_PATH }])).toThrow(
+            expect.objectContaining({
+                code: 'Method_InvalidParameter',
+                message: expect.stringContaining('STAKE_REGISTRATION_CONWAY (7)'),
+            }),
         );
-    });
-
-    it('does not warn about Conway stake certificates', () => {
-        createMethod([
-            {
-                type: PROTO.CardanoCertificateType.STAKE_REGISTRATION_CONWAY,
-                path: STAKING_PATH,
-                deposit: '2000000',
-            },
-            {
-                type: PROTO.CardanoCertificateType.STAKE_DEREGISTRATION_CONWAY,
-                path: STAKING_PATH,
-                deposit: '2000000',
-            },
-        ]);
-
-        expect(warn).not.toHaveBeenCalled();
     });
 });

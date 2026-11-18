@@ -27,7 +27,7 @@ import {
     modifyAuxiliaryDataForBackwardsCompatibility,
     transformAuxiliaryData,
 } from '../cardanoAuxiliaryData';
-import { transformCertificate, warnAboutLegacyStakeCertificates } from '../cardanoCertificate';
+import { transformCertificate } from '../cardanoCertificate';
 import type { CertificateWithPoolOwnersAndRelays } from '../cardanoCertificate';
 import type { CollateralInputWithPath, InputWithPath, Path } from '../cardanoInputs';
 import {
@@ -130,7 +130,6 @@ export default class CardanoSignTransaction extends AbstractMethod<
 
         let certificatesWithPoolOwnersAndRelays: CertificateWithPoolOwnersAndRelays[] = [];
         if (payload.certificates) {
-            warnAboutLegacyStakeCertificates(payload.certificates);
             certificatesWithPoolOwnersAndRelays = payload.certificates.map(transformCertificate);
         }
 

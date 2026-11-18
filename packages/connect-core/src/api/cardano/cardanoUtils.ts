@@ -3,6 +3,8 @@ import { ERRORS } from '@trezor/connect-common/src/constants';
 import type { types } from '@trezor/network-cardano/types';
 import { MessagesSchema as PROTO } from '@trezor/protobuf';
 
+import { rejectLegacyStakeCertificate } from './cardanoCertificate';
+
 const CARDANO_DEFAULT_TTL_OFFSET = 7200;
 
 export const transformUtxos = (utxos: AccountUtxo[]): types.Utxo[] => {
@@ -35,17 +37,13 @@ export const prepareCertificates = (certs: CardanoCertificate[]) => {
     // convert @trezor/connect certificate format to cardano coin-selection lib format
     const convertedCerts: types.Certificate[] = [];
     certs.forEach(cert => {
+        rejectLegacyStakeCertificate(cert);
+
         switch (cert.type) {
             case PROTO.CardanoCertificateType.STAKE_DELEGATION:
                 convertedCerts.push({
                     type: cert.type,
                     pool: cert.pool!,
-                });
-                break;
-            case PROTO.CardanoCertificateType.STAKE_REGISTRATION:
-            case PROTO.CardanoCertificateType.STAKE_DEREGISTRATION:
-                convertedCerts.push({
-                    type: cert.type,
                 });
                 break;
             case PROTO.CardanoCertificateType.STAKE_REGISTRATION_CONWAY:
