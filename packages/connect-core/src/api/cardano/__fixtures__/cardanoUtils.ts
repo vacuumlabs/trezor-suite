@@ -296,4 +296,24 @@ export const prepareCertificatesErrors = [
         certificates: [{ type: 3 }],
         error: 'Certificate type 3 is not supported by cardanoComposeTransaction',
     },
+    {
+        description: 'vote delegation without dRep',
+        certificates: [{ type: 9, path: "m/1852'/1815'/8'/2/0" }],
+        error: 'dRep must be supplied for VOTE_DELEGATION',
+    },
+    {
+        description: 'vote delegation (keyHash) without keyHash',
+        certificates: [{ type: 9, path: "m/1852'/1815'/8'/2/0", dRep: { type: 0 } }],
+        error: 'keyHash must be supplied for KEY_HASH dRep type',
+    },
+    {
+        description: 'vote delegation (scriptHash) without scriptHash',
+        certificates: [{ type: 9, path: "m/1852'/1815'/8'/2/0", dRep: { type: 1 } }],
+        error: 'scriptHash must be supplied for SCRIPT_HASH dRep type',
+    },
+    {
+        description: 'vote delegation with an unknown dRep type',
+        certificates: [{ type: 9, path: "m/1852'/1815'/8'/2/0", dRep: { type: 99 } }],
+        error: 'dRep type 99 is not supported by cardanoComposeTransaction',
+    },
 ];

@@ -8,6 +8,7 @@ import {
 import cardano from '@trezor/network-cardano/runtime';
 import { MessagesSchema as PROTO } from '@trezor/protobuf';
 import { Assert } from '@trezor/schema-utils';
+import { BigNumber } from '@trezor/utils/src/bigNumber';
 
 import type { MethodMessage } from '../../../core/AbstractMethod';
 import { AbstractMethod } from '../../../core/AbstractMethod';
@@ -63,7 +64,8 @@ export default class CardanoComposeTransaction extends AbstractMethod<
         const hasMismatchedRegistrationDeposit = certificates.some(
             certificate =>
                 certificate.type === PROTO.CardanoCertificateType.STAKE_REGISTRATION_CONWAY &&
-                certificate.deposit !== protocolParams.keyDeposit,
+                certificate.deposit !== undefined &&
+                !new BigNumber(certificate.deposit).eq(protocolParams.keyDeposit),
         );
         if (hasMismatchedRegistrationDeposit) {
             throw ERRORS.TypedError(

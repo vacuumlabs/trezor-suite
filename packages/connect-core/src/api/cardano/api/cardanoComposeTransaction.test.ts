@@ -1,6 +1,7 @@
 import cardano from '@trezor/network-cardano/runtime';
 
 import CardanoComposeTransaction from './cardanoComposeTransaction';
+import cardanoSignTransactionFixtures from '../../../../e2e/__fixtures__/cardanoSignTransaction';
 import { getCardanoProtocolParams } from '../cardanoProtocolParams';
 
 jest.mock('@trezor/schema-utils', () => {
@@ -134,8 +135,6 @@ describe('cardanoComposeTransaction', () => {
             },
             outputs: [],
         };
-        const stakeCredentialCbor =
-            '8200581c122a946b9ad3d2ddf029d3a828f0468aece76895f15c9efbd69b4277';
         const withdrawal = {
             stakeAddress: 'stake1uyfz49rtntfa9h0s98f6s28sg69weemgjhc4e8hm66d5yacalmqha',
             amount: '1000',
@@ -147,7 +146,25 @@ describe('cardanoComposeTransaction', () => {
             );
             jest.mocked(cardano).mockImplementation(actualCardano.default);
             jest.mocked(getCardanoProtocolParams).mockReturnValue(DEFAULT_PROTOCOL_PARAMS);
+            // getTtl derives the TTL from the current time; this timestamp makes it 10, the TTL
+            // of the e2e fixtures.
+            jest.spyOn(Date.prototype, 'getTime').mockReturnValue(1591559101000);
         });
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        // The e2e fixtures sign these composed transactions on the device, so the composed body
+        // has to stay equal to their unsignedTx.
+        const getSignFixtureParams = (description: string) => {
+            const fixture = cardanoSignTransactionFixtures.tests.find(
+                test => test.description === description,
+            );
+            if (!fixture) throw new Error(`Missing e2e fixture ${description}`);
+
+            return fixture.params;
+        };
 
         it('composes a stake registration with the deposit', async () => {
             const [result] = await createMethod({
@@ -166,9 +183,16 @@ describe('cardanoComposeTransaction', () => {
             if (result?.type !== 'final') {
                 throw new Error(`Expected a final plan, got ${JSON.stringify(result)}`);
             }
+            const signParams = getSignFixtureParams(
+                'signComposedStakeRegistrationConwayAndDelegations',
+            );
             expect(result.deposit).toBe('2000000');
             expect(Number(result.totalSpent)).toBe(Number(result.fee) + 2000000);
-            expect(result.unsignedTx.body).toContain(`8307${stakeCredentialCbor}1a001e8480`);
+            expect(result.ttl).toBe(10);
+            expect(result.fee).toBe(signParams.fee);
+            expect(result.inputs).toEqual(signParams.inputs);
+            expect(result.outputs).toEqual(signParams.outputs);
+            expect(result.unsignedTx).toEqual({ ...signParams.unsignedTx, size: 472 });
         });
 
         it('composes a stake deregistration with the refund', async () => {
@@ -181,9 +205,44 @@ describe('cardanoComposeTransaction', () => {
             if (result?.type !== 'final') {
                 throw new Error(`Expected a final plan, got ${JSON.stringify(result)}`);
             }
+            const signParams = getSignFixtureParams(
+                'signComposedStakeDeregistrationConwayAndWithdrawal',
+            );
             expect(result.deposit).toBe('-2000000');
             expect(result.totalSpent).toBe(result.fee);
-            expect(result.unsignedTx.body).toContain(`8308${stakeCredentialCbor}1a001e8480`);
+            expect(result.ttl).toBe(10);
+            expect(result.fee).toBe(signParams.fee);
+            expect(result.inputs).toEqual(signParams.inputs);
+            expect(result.outputs).toEqual(signParams.outputs);
+            expect(result.unsignedTx).toEqual({ ...signParams.unsignedTx, size: 408 });
+        });
+
+        it('compares the registration deposit with keyDeposit of the given protocol params', async () => {
+            const actualProtocolParams = jest.requireActual<{
+                getCardanoProtocolParams: typeof getCardanoProtocolParams;
+            }>('../cardanoProtocolParams');
+            jest.mocked(getCardanoProtocolParams).mockImplementation(
+                actualProtocolParams.getCardanoProtocolParams,
+            );
+            // The drift from the compiled-in defaults is reported by a console warning.
+            jest.spyOn(console, 'warn').mockImplementation(() => {});
+            const createRegistration = (deposit: string) =>
+                createMethod({
+                    ...accountPayload,
+                    protocolParameters: {
+                        ...DEFAULT_PROTOCOL_PARAMS,
+                        keyDeposit: '3000000',
+                        epoch: 700,
+                    },
+                    certificates: [{ type: 7, path: STAKING_PATH, deposit }],
+                });
+
+            const [result] = await createRegistration('3000000').run();
+
+            expect(result).toMatchObject({ type: 'final', deposit: '3000000' });
+            await expect(createRegistration('2000000').run()).rejects.toThrow(
+                'deposit of STAKE_REGISTRATION_CONWAY must equal keyDeposit 3000000',
+            );
         });
     });
 });

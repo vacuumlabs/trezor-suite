@@ -62,9 +62,15 @@ export const prepareCertificates = (certs: CardanoCertificate[]) => {
                 });
                 break;
             case PROTO.CardanoCertificateType.VOTE_DELEGATION:
+                if (!cert.dRep) {
+                    throw ERRORS.TypedError(
+                        'Method_InvalidParameter',
+                        'dRep must be supplied for VOTE_DELEGATION',
+                    );
+                }
                 if (
-                    cert.dRep?.type === PROTO.CardanoDRepType.ABSTAIN ||
-                    cert.dRep?.type === PROTO.CardanoDRepType.NO_CONFIDENCE
+                    cert.dRep.type === PROTO.CardanoDRepType.ABSTAIN ||
+                    cert.dRep.type === PROTO.CardanoDRepType.NO_CONFIDENCE
                 ) {
                     convertedCerts.push({
                         type: cert.type,
@@ -72,22 +78,39 @@ export const prepareCertificates = (certs: CardanoCertificate[]) => {
                             type: cert.dRep.type,
                         },
                     });
-                } else if (cert.dRep?.type === PROTO.CardanoDRepType.KEY_HASH) {
+                } else if (cert.dRep.type === PROTO.CardanoDRepType.KEY_HASH) {
+                    if (!cert.dRep.keyHash) {
+                        throw ERRORS.TypedError(
+                            'Method_InvalidParameter',
+                            'keyHash must be supplied for KEY_HASH dRep type',
+                        );
+                    }
                     convertedCerts.push({
                         type: cert.type,
                         dRep: {
                             type: cert.dRep.type,
-                            keyHash: cert.dRep.keyHash!,
+                            keyHash: cert.dRep.keyHash,
                         },
                     });
-                } else if (cert.dRep?.type === PROTO.CardanoDRepType.SCRIPT_HASH) {
+                } else if (cert.dRep.type === PROTO.CardanoDRepType.SCRIPT_HASH) {
+                    if (!cert.dRep.scriptHash) {
+                        throw ERRORS.TypedError(
+                            'Method_InvalidParameter',
+                            'scriptHash must be supplied for SCRIPT_HASH dRep type',
+                        );
+                    }
                     convertedCerts.push({
                         type: cert.type,
                         dRep: {
                             type: cert.dRep.type,
-                            scriptHash: cert.dRep.scriptHash!,
+                            scriptHash: cert.dRep.scriptHash,
                         },
                     });
+                } else {
+                    throw ERRORS.TypedError(
+                        'Method_InvalidParameter',
+                        `dRep type ${cert.dRep.type} is not supported by cardanoComposeTransaction`,
+                    );
                 }
                 break;
             default:
