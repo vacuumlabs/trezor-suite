@@ -138,7 +138,7 @@ Note: `requiredSigners` are meant for Plutus transactions (from the blockchain p
 
 ### Stake registration and deregistration certificates
 
-**Note:** Certificate types `STAKE_REGISTRATION` (0) and `STAKE_DEREGISTRATION` (1) are deprecated. The Cardano ledger rejects transactions containing them after the Dijkstra hard fork. Use `STAKE_REGISTRATION_CONWAY` (7) and `STAKE_DEREGISTRATION_CONWAY` (8) instead; they require Trezor firmware 2.7.1 or newer and a `deposit` in lovelace. For registration, `deposit` must equal the current `keyDeposit` protocol parameter. For deregistration, it must equal the deposit paid at registration, and the transaction must also withdraw the full reward balance of the stake key. Connect still signs types 0 and 1 for now. The Connect core logs a deprecation warning, which you see directly only when using `@trezor/connect` in Node; with the other packages the core runs in Trezor Suite, so rely on this note and the changelog.
+**Note:** Certificate types `STAKE_REGISTRATION` (0) and `STAKE_DEREGISTRATION` (1) have been removed. The Cardano ledger rejects transactions containing them since the Dijkstra hard fork, and Connect rejects them with a `Method_InvalidParameter` error in both `cardanoSignTransaction` and `cardanoComposeTransaction`. Use `STAKE_REGISTRATION_CONWAY` (7) and `STAKE_DEREGISTRATION_CONWAY` (8) instead; they require Trezor firmware 2.7.1 or newer and a `deposit` in lovelace. For registration, `deposit` must equal the current `keyDeposit` protocol parameter. For deregistration, it must equal the deposit paid at registration, and the transaction must also withdraw the full reward balance of the stake key.
 
 ### Stake pool registration certificate specifics
 

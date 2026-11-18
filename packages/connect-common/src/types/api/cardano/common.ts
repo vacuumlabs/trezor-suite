@@ -183,10 +183,10 @@ export const CardanoDRep = Type.Object({
 export type CardanoCertificate = Static<typeof CardanoCertificate>;
 export const CardanoCertificate = Type.Object({
     /**
-     * `STAKE_REGISTRATION` (0) and `STAKE_DEREGISTRATION` (1) are deprecated: the ledger rejects
-     * them after the Cardano Dijkstra hard fork. Use `STAKE_REGISTRATION_CONWAY` (7) and
-     * `STAKE_DEREGISTRATION_CONWAY` (8) with `deposit` instead; they need firmware 2.7.1 or
-     * newer.
+     * `STAKE_REGISTRATION` (0) and `STAKE_DEREGISTRATION` (1) are rejected with
+     * `Method_InvalidParameter`: the ledger no longer accepts them since the Cardano Dijkstra hard
+     * fork. Use `STAKE_REGISTRATION_CONWAY` (7) and `STAKE_DEREGISTRATION_CONWAY` (8) with
+     * `deposit` instead; they need firmware 2.7.1 or newer.
      */
     type: PROTO.EnumCardanoCertificateType,
     path: Type.Optional(DerivationPath),
