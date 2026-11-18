@@ -11,6 +11,7 @@ import {
     utxo8,
 } from './mockConstants';
 import { mockProtocolParams } from './mockProtocolParams';
+import { CertificateType } from '../src/constants';
 import { CardanoDRepType, Certificate, CertificateVoteDelegation } from '../src/types/types';
 
 export const nonFinalCompose = [
@@ -1047,6 +1048,92 @@ export const coinSelection = [
                     isChange: true,
                     address: changeAddress,
                     amount: '6828383',
+                    assets: [],
+                },
+            ],
+        },
+    },
+    {
+        description: 'Conway stake registration + stake delegation + vote delegation',
+        utxos: [utxo1],
+        outputs: [],
+        changeAddress,
+        certificates: [
+            {
+                type: CertificateType.STAKE_REGISTRATION_CONWAY,
+                deposit: '2000000',
+            },
+            {
+                type: CertificateType.STAKE_DELEGATION,
+                pool: '0f292fcaa02b8b2f9b3c8f9fd8e0bb21abedb692a6d5058df3ef2735',
+            },
+            {
+                type: CertificateType.VOTE_DELEGATION,
+                dRep: { type: CardanoDRepType.ABSTAIN },
+            },
+        ] satisfies Certificate[],
+        withdrawals: [],
+        accountPubKey:
+            'ec8fdf616242f430855ad7477acda53395eb30c295f5a7ef038712578877375b5a2f00353c9c5cc88c7ff18e71dc08724d90fc238213b789c0b02438e336be07',
+        options: {},
+        result: {
+            tx: {
+                body: 'a400d90102818258203c388acb799a37a4f1cc99bec7626637b0b80626b9ef7c7a687282cab701178d00018182583901f8a4be8308c12b910252b6fd6ee4a98730300009382becc049a6e618476aacdafaf01e68c2f072270f078c9689da6139eba4b309e1d5615f1a002b1653021a0002b06d04d901028383078200581cfb52d3055a3a3a3238ce219a3fc13fe4d8797d5062e8dd4670c7d29b1a001e848083028200581cfb52d3055a3a3a3238ce219a3fc13fe4d8797d5062e8dd4670c7d29b581c0f292fcaa02b8b2f9b3c8f9fd8e0bb21abedb692a6d5058df3ef273583098200581cfb52d3055a3a3a3238ce219a3fc13fe4d8797d5062e8dd4670c7d29b8102',
+                hash: '524c42694088edd727c35b04cd3f830fee5136b96855270f93603e0f2517a123',
+                size: 470,
+            },
+            totalSpent: '2176237',
+            fee: '176237',
+            deposit: '2000000',
+            withdrawal: '0',
+            inputs: [utxo1],
+            outputs: [
+                {
+                    isChange: true,
+                    address: changeAddress,
+                    amount: '2823763',
+                    assets: [],
+                },
+            ],
+        },
+    },
+    {
+        description: 'Conway stake deregistration + withdrawing rewards',
+        utxos: [utxo1],
+        outputs: [],
+        changeAddress,
+        certificates: [
+            {
+                type: CertificateType.STAKE_DEREGISTRATION_CONWAY,
+                deposit: '2000000',
+            },
+        ] satisfies Certificate[],
+        withdrawals: [
+            {
+                amount: '10000000',
+                stakingPath: "m/1852'/1815'/0'/2/0",
+                stakeAddress: 'stake1u8yk3dcuj8yylwvnzz953yups6mmuvt0vtjmxl2gmgceqjqz2yfd2',
+            },
+        ],
+        accountPubKey:
+            'ec8fdf616242f430855ad7477acda53395eb30c295f5a7ef038712578877375b5a2f00353c9c5cc88c7ff18e71dc08724d90fc238213b789c0b02438e336be07',
+        options: {},
+        result: {
+            tx: {
+                body: 'a500d90102818258203c388acb799a37a4f1cc99bec7626637b0b80626b9ef7c7a687282cab701178d00018182583901f8a4be8308c12b910252b6fd6ee4a98730300009382becc049a6e618476aacdafaf01e68c2f072270f078c9689da6139eba4b309e1d5615f1a0100af1f021a0002b72104d901028183088200581cfb52d3055a3a3a3238ce219a3fc13fe4d8797d5062e8dd4670c7d29b1a001e848005a1581de1c968b71c91c84fb993108b48938186b7be316f62e5b37d48da3190481a00989680',
+                hash: '42b14cbef88674e73dc34d3875b71fe6fcf25765eac1e7266de30689a57b24e4',
+                size: 509,
+            },
+            totalSpent: '177953',
+            fee: '177953',
+            deposit: '-2000000',
+            withdrawal: '10000000',
+            inputs: [utxo1],
+            outputs: [
+                {
+                    isChange: true,
+                    address: changeAddress,
+                    amount: '16822047',
                     assets: [],
                 },
             ],

@@ -1,17 +1,17 @@
 {
-    "inputsHash": "e45385c8910c640593d4175594cff67037125a6fcb3b7b1b2c8ad2d95e8ac35c",
+    "inputsHash": "928b2ce7bdca8ce85607b740b374953f1a5d87663bc0ebe6a830385ffd3c7bff",
     "outputHashes": {
-        "cardano_serialization_lib.asm.js": "a169b5f79db058807da8a22cbcb7c39c7132b6f0e4f63a0e76434603dd8120b0",
+        "cardano_serialization_lib.asm.js": "84816abe2323eb23735ea8f58fa257db1c1badb43c58309b722c2092ed744cbc",
         "cardano_serialization_lib_bg.js": "d799765e83935648543e6e0c5a614d9ae0604c8d3d304647890c84c3af0829fe",
         "cardano_serialization_lib.js": "a9a6b61fe1462b3800986cb47391b5295fed163df16e3c8b773c66a2086dd46e"
     },
     "binaryenVersion": "132.0.0",
-    "exportsKept": 524,
+    "exportsKept": 526,
     "exportsTotal": 2426,
-    "functions": 2293,
+    "functions": 2294,
     "wasmBytes": {
         "original": 2709067,
-        "pruned": 1170232
+        "pruned": 1170516
     },
-    "asmJsBytes": 9700739
+    "asmJsBytes": 9704406
 }
