@@ -117,11 +117,6 @@ export interface Withdrawal {
 
 export type CertificateTypeType = typeof CertificateType;
 
-export interface CertificateStakeRegistration {
-    type: CertificateTypeType['STAKE_REGISTRATION'] | CertificateTypeType['STAKE_DEREGISTRATION'];
-    stakingKeyHash?: string;
-}
-
 /** Conway stake registration (7) or deregistration (8) with an explicit deposit or refund. */
 export interface CertificateStakeRegistrationConway {
     type:
@@ -148,7 +143,6 @@ export interface CertificateVoteDelegation {
 }
 
 export type Certificate =
-    | CertificateStakeRegistration
     | CertificateStakeRegistrationConway
     | CertificateStakeDelegation
     | CertificateStakePoolRegistration

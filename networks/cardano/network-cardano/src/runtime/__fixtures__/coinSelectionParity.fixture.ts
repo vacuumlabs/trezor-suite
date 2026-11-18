@@ -81,16 +81,20 @@ export const parityCases = {
                     assets: [{ unit: TOKEN_B, quantity: '1500' }],
                 },
             ],
-            certificates: [{ type: 0 }, { type: 2, pool: POOL }, { type: 9, dRep: { type: 2 } }],
+            certificates: [
+                { type: 7, deposit: '2000000' },
+                { type: 2, pool: POOL },
+                { type: 9, dRep: { type: 2 } },
+            ],
             withdrawals: [{ stakeAddress: STAKE_ADDRESS, amount: '1234567' }],
         },
         options: {},
         expected: {
-            fee: '188953',
-            totalSpent: '5188953',
-            hash: '85c398493e69e9632c5e46e13bbe1fc6bdb4d3c5fb1ae696bdf0e51d5652ca4f',
-            size: 759,
-            serializedTxHash: 'b205004f25206cb8d7d634964cee6ee88224787f29442e64d98868fb92c5e98b',
+            fee: '189173',
+            totalSpent: '5189173',
+            hash: 'c0a5f2aa79fbe6ab73640bb9c86908ab4084815a8f5e96abbac59790f07455f2',
+            size: 764,
+            serializedTxHash: '5d1b820c4c5f6826766149fbf7c044c18c1ed96229a2834e4f6417fd891ad1a3',
         },
     },
     conwayRegistrationWithDelegation: {
@@ -244,7 +248,7 @@ export const smokeScenarios: SmokeScenario[] = [
         params: {
             ...plainSendParams,
             certificates: [
-                { type: 1 },
+                { type: 8, deposit: '2000000' },
                 { type: 9, dRep: { type: 0, keyHash: POOL } },
                 { type: 9, dRep: { type: 1, scriptHash: POOL } },
                 { type: 9, dRep: { type: 3 } },

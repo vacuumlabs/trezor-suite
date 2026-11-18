@@ -22,7 +22,7 @@ const sendParams: CoinSelectionParams = {
 const stakeRegistrationParams: CoinSelectionParams = {
     ...sendParams,
     outputs: [],
-    certificates: [{ type: CertificateType.STAKE_REGISTRATION }],
+    certificates: [{ type: CertificateType.STAKE_REGISTRATION_CONWAY, deposit: '2000000' }],
 };
 
 describe('coinSelection protocol params', () => {
@@ -43,15 +43,7 @@ describe('coinSelection protocol params', () => {
         expect(result).toMatchObject({ type: 'final', fee: '200000', totalSpent: '3200000' });
     });
 
-    test('stake registration uses the provided key deposit', () => {
-        const result = coinSelection(stakeRegistrationParams, {
-            protocolParams: mockProtocolParams({ keyDeposit: '3000000' }),
-        });
-
-        expect(result).toMatchObject({ type: 'final', deposit: '3000000' });
-    });
-
-    test('draft plan uses the provided key deposit', () => {
+    test('draft plan counts the explicit deposit instead of keyDeposit', () => {
         const result = coinSelection(
             {
                 ...stakeRegistrationParams,
@@ -60,12 +52,12 @@ describe('coinSelection protocol params', () => {
             { protocolParams: mockProtocolParams({ keyDeposit: '3000000' }) },
         );
 
-        expect(result).toMatchObject({ type: 'nonfinal', deposit: '3000000' });
+        expect(result).toMatchObject({ type: 'nonfinal', deposit: '2000000' });
     });
 
     test('falls back to the default protocol params', () => {
         const result = coinSelection(stakeRegistrationParams);
 
-        expect(result).toMatchObject({ type: 'final', deposit: '2000000', fee: '167173' });
+        expect(result).toMatchObject({ type: 'final', deposit: '2000000', fee: '171837' });
     });
 });

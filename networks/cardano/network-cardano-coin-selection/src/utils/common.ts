@@ -245,25 +245,13 @@ export const prepareCertificates = (
     const stakeCred = CardanoWasm.Credential.from_keyhash(stakeKey.to_raw_key().hash());
 
     certificates.forEach(cert => {
-        if (cert.type === CertificateType.STAKE_REGISTRATION) {
-            preparedCertificates.add(
-                CardanoWasm.Certificate.new_stake_registration(
-                    CardanoWasm.StakeRegistration.new(stakeCred),
-                ),
-            );
-        } else if (cert.type === CertificateType.STAKE_DELEGATION) {
+        if (cert.type === CertificateType.STAKE_DELEGATION) {
             preparedCertificates.add(
                 CardanoWasm.Certificate.new_stake_delegation(
                     CardanoWasm.StakeDelegation.new(
                         stakeCred,
                         CardanoWasm.Ed25519KeyHash.from_bytes(Buffer.from(cert.pool, 'hex')),
                     ),
-                ),
-            );
-        } else if (cert.type === CertificateType.STAKE_DEREGISTRATION) {
-            preparedCertificates.add(
-                CardanoWasm.Certificate.new_stake_deregistration(
-                    CardanoWasm.StakeDeregistration.new(stakeCred),
                 ),
             );
         } else if (cert.type === CertificateType.STAKE_REGISTRATION_CONWAY) {
@@ -326,7 +314,6 @@ export const calculateRequiredDeposit = (
     certificates: Certificate[],
     protocolParams: ProtocolParams,
 ): number => {
-    const keyDeposit = Number(protocolParams.keyDeposit);
     const poolDeposit = Number(protocolParams.poolDeposit);
 
     const getCertificateDeposit = (cert: Certificate): number => {
@@ -336,11 +323,7 @@ export const calculateRequiredDeposit = (
                 return 0;
             case CertificateType.STAKE_POOL_REGISTRATION:
                 return poolDeposit;
-            case CertificateType.STAKE_REGISTRATION:
-                return keyDeposit;
-            case CertificateType.STAKE_DEREGISTRATION:
-                return -keyDeposit;
-            // Conway certificates carry the deposit explicitly instead of relying on keyDeposit.
+            // Stake key certificates carry the deposit explicitly instead of relying on keyDeposit.
             case CertificateType.STAKE_REGISTRATION_CONWAY:
                 return Number(cert.deposit);
             case CertificateType.STAKE_DEREGISTRATION_CONWAY:

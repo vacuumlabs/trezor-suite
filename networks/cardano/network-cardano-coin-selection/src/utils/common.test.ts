@@ -64,8 +64,6 @@ describe('common utils', () => {
     });
 
     describe('calculateRequiredDeposit', () => {
-        const stakeRegistration: Certificate = { type: CertificateType.STAKE_REGISTRATION };
-        const stakeDeregistration: Certificate = { type: CertificateType.STAKE_DEREGISTRATION };
         const stakeDelegation: Certificate = {
             type: CertificateType.STAKE_DELEGATION,
             pool: '0f292fcaa02b8b2f9b3c8f9fd8e0bb21abedb692a6d5058df3ef2735',
@@ -76,12 +74,6 @@ describe('common utils', () => {
         };
 
         test('uses default deposits', () => {
-            expect(
-                utils.calculateRequiredDeposit([stakeRegistration], DEFAULT_PROTOCOL_PARAMS),
-            ).toBe(2000000);
-            expect(
-                utils.calculateRequiredDeposit([stakeDeregistration], DEFAULT_PROTOCOL_PARAMS),
-            ).toBe(-2000000);
             expect(utils.calculateRequiredDeposit([stakeDelegation], DEFAULT_PROTOCOL_PARAMS)).toBe(
                 0,
             );
@@ -91,20 +83,8 @@ describe('common utils', () => {
         });
 
         test('uses provided deposits', () => {
-            const protocolParams = mockProtocolParams({
-                keyDeposit: '3000000',
-                poolDeposit: '600000000',
-            });
+            const protocolParams = mockProtocolParams({ poolDeposit: '600000000' });
 
-            expect(
-                utils.calculateRequiredDeposit(
-                    [stakeRegistration, stakeDelegation],
-                    protocolParams,
-                ),
-            ).toBe(3000000);
-            expect(utils.calculateRequiredDeposit([stakeDeregistration], protocolParams)).toBe(
-                -3000000,
-            );
             expect(utils.calculateRequiredDeposit([poolRegistration], protocolParams)).toBe(
                 600000000,
             );
