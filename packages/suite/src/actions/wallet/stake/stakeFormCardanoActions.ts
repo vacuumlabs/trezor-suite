@@ -261,6 +261,17 @@ export const prepareTxPlan = async ({
     }
 
     if (action === 'deregister') {
+        // TODO: the refund must equal the deposit paid at registration. The backend reports no
+        // per-account deposit (CardanoStakingInfo), so the current keyDeposit stands in. This is
+        // correct while keyDeposit has never changed (2 ADA since Shelley). After a governance change,
+        // accounts registered earlier get a phase-1 rejection (no fee, no funds lost) when unstaking.
+        // Possible fixes:
+        // - Backend reports the deposit paid per stake address; blockchain-link passes it through
+        //   CardanoStakingInfo and it is used here. Preferred, exact.
+        // - Read the deposit from the account's own registration certificate in its transaction
+        //   history. No backend change, but history may be incomplete or not yet loaded.
+        // - On rejection, retry with the previous keyDeposit. Avoids neither the failed attempt
+        //   nor the need to know historic values.
         certificates.push({
             type: PROTO.CardanoCertificateType.STAKE_DEREGISTRATION_CONWAY,
             path: stakingPath,
