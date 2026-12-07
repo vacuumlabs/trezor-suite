@@ -182,12 +182,23 @@ export const CardanoDRep = Type.Object({
 
 export type CardanoCertificate = Static<typeof CardanoCertificate>;
 export const CardanoCertificate = Type.Object({
+    /**
+     * `STAKE_REGISTRATION` (0) and `STAKE_DEREGISTRATION` (1) are deprecated: the ledger rejects
+     * them after the Cardano Dijkstra hard fork. Use `STAKE_REGISTRATION_CONWAY` (7) and
+     * `STAKE_DEREGISTRATION_CONWAY` (8) with `deposit` instead; they need firmware 2.7.1 or
+     * newer.
+     */
     type: PROTO.EnumCardanoCertificateType,
     path: Type.Optional(DerivationPath),
     pool: Type.Optional(Type.String()),
     poolParameters: Type.Optional(CardanoPoolParameters),
     scriptHash: Type.Optional(Type.String()),
     keyHash: Type.Optional(Type.String()),
+    /**
+     * Stake key deposit in lovelace. Required for `STAKE_REGISTRATION_CONWAY` (7), where it must
+     * equal the current `keyDeposit` protocol parameter, and for `STAKE_DEREGISTRATION_CONWAY` (8),
+     * where it must equal the deposit paid at registration.
+     */
     deposit: Type.Optional(Type.String()),
     dRep: Type.Optional(CardanoDRep),
 });

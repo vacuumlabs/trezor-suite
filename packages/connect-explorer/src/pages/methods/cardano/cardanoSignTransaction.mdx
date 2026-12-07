@@ -136,6 +136,10 @@ The transaction
 
 Note: `requiredSigners` are meant for Plutus transactions (from the blockchain point of view), but some applications utilize them for their own purposes, so we allow them in all signing modes (except for pool registration as owner).
 
+### Stake registration and deregistration certificates
+
+**Note:** Certificate types `STAKE_REGISTRATION` (0) and `STAKE_DEREGISTRATION` (1) are deprecated. The Cardano ledger rejects transactions containing them after the Dijkstra hard fork. Use `STAKE_REGISTRATION_CONWAY` (7) and `STAKE_DEREGISTRATION_CONWAY` (8) instead; they require Trezor firmware 2.7.1 or newer and a `deposit` in lovelace. For registration, `deposit` must equal the current `keyDeposit` protocol parameter. For deregistration, it must equal the deposit paid at registration, and the transaction must also withdraw the full reward balance of the stake key. Connect still signs types 0 and 1 for now. The Connect core logs a deprecation warning, which you see directly only when using `@trezor/connect` in Node; with the other packages the core runs in Trezor Suite, so rely on this note and the changelog.
+
 ### Stake pool registration certificate specifics
 
 Trezor supports signing of stake pool registration certificates as a pool owner. The transaction may contain external inputs (e.g. belonging to the pool operator) and Trezor is not able to verify whether they are actually external or not, so if we allowed signing the transaction with a spending key, there is the risk of losing funds from an input that the user did not intend to spend from. Moreover there is the risk of inadvertedly signing a withdrawal in the transaction if there's any. To mitigate those risks, we introduced special validation rules for stake pool registration transactions which are validated on Trezor as well. The validation rules are the following:
@@ -220,12 +224,14 @@ TrezorConnect.cardanoSignTransaction({
     validityIntervalStart: '20',
     certificates: [
         {
-            type: CardanoCertificateType.STAKE_REGISTRATION,
+            type: CardanoCertificateType.STAKE_REGISTRATION_CONWAY,
             path: "m/1852'/1815'/0'/2/0",
+            deposit: '2000000',
         },
         {
-            type: CardanoCertificateType.STAKE_DEREGISTRATION,
+            type: CardanoCertificateType.STAKE_DEREGISTRATION_CONWAY,
             path: "m/1852'/1815'/0'/2/0",
+            deposit: '2000000',
         },
         {
             type: CardanoCertificateType.STAKE_DELEGATION,
@@ -414,12 +420,14 @@ TrezorConnect.cardanoSignTransaction({
     validityIntervalStart: '20',
     certificates: [
         {
-            type: CardanoCertificateType.STAKE_REGISTRATION,
+            type: CardanoCertificateType.STAKE_REGISTRATION_CONWAY,
             scriptHash: '29fb5fd4aa8cadd6705acc8263cee0fc62edca5ac38db593fec2f9fd',
+            deposit: '2000000',
         },
         {
-            type: CardanoCertificateType.STAKE_DEREGISTRATION,
+            type: CardanoCertificateType.STAKE_DEREGISTRATION_CONWAY,
             scriptHash: '29fb5fd4aa8cadd6705acc8263cee0fc62edca5ac38db593fec2f9fd',
+            deposit: '2000000',
         },
         {
             type: CardanoCertificateType.STAKE_DELEGATION,
@@ -497,12 +505,14 @@ TrezorConnect.cardanoSignTransaction({
     validityIntervalStart: '20',
     certificates: [
         {
-            type: CardanoCertificateType.STAKE_REGISTRATION,
+            type: CardanoCertificateType.STAKE_REGISTRATION_CONWAY,
             path: "m/1852'/1815'/0'/2/0",
+            deposit: '2000000',
         },
         {
-            type: CardanoCertificateType.STAKE_DEREGISTRATION,
+            type: CardanoCertificateType.STAKE_DEREGISTRATION_CONWAY,
             keyHash: '3a7f09d3df4cf66a7399c2b05bfa234d5a29560c311fc5db4c490711',
+            deposit: '2000000',
         },
         {
             type: CardanoCertificateType.STAKE_DELEGATION,
