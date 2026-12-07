@@ -276,7 +276,7 @@ export const cardanoSignTransaction = async (api: TrezorConnect) => {
         ],
         certificates: [
             {
-                type: CardanoCertificateType.STAKE_REGISTRATION,
+                type: CardanoCertificateType.STAKE_REGISTRATION_CONWAY,
                 path: 'm/44',
                 pool: 'aaff00..',
                 poolParameters: {
@@ -314,6 +314,7 @@ export const cardanoSignTransaction = async (api: TrezorConnect) => {
                 },
                 scriptHash: 'aaff00..',
                 keyHash: 'aaff00..',
+                deposit: '2000000',
             },
         ],
         withdrawals: [

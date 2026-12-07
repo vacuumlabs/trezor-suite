@@ -953,39 +953,6 @@ export const coinSelection = [
         },
     },
     {
-        description: 'stake registration',
-        utxos: [utxo1],
-        outputs: [],
-        changeAddress,
-        certificates: [
-            {
-                type: 0,
-            },
-        ] as Certificate[],
-        withdrawals: [],
-        accountPubKey:
-            'ec8fdf616242f430855ad7477acda53395eb30c295f5a7ef038712578877375b5a2f00353c9c5cc88c7ff18e71dc08724d90fc238213b789c0b02438e336be07',
-        options: {},
-        result: {
-            tx: {
-                body: 'a400d90102818258203c388acb799a37a4f1cc99bec7626637b0b80626b9ef7c7a687282cab701178d00018182583901f8a4be8308c12b910252b6fd6ee4a98730300009382becc049a6e618476aacdafaf01e68c2f072270f078c9689da6139eba4b309e1d5615f1a002b39bb021a00028d0504d901028182008200581cfb52d3055a3a3a3238ce219a3fc13fe4d8797d5062e8dd4670c7d29b',
-                hash: '981b99d39e65e2697ab277c8dabf39a779a862480e2e214d5d55251ba6d94f52',
-                size: 264,
-            },
-            totalSpent: '2167173',
-            fee: '167173',
-            inputs: [utxo1],
-            outputs: [
-                {
-                    isChange: true,
-                    address: changeAddress,
-                    amount: '2832827',
-                    assets: [],
-                },
-            ],
-        },
-    },
-    {
         description: 'stake delegation',
         utxos: [utxo1],
         outputs: [],
@@ -1015,39 +982,6 @@ export const coinSelection = [
                     isChange: true,
                     address: changeAddress,
                     amount: '4827063',
-                    assets: [],
-                },
-            ],
-        },
-    },
-    {
-        description: 'stake deregistration',
-        utxos: [utxo1],
-        outputs: [],
-        changeAddress,
-        certificates: [
-            {
-                type: 1,
-            },
-        ] as Certificate[],
-        withdrawals: [],
-        accountPubKey:
-            'ec8fdf616242f430855ad7477acda53395eb30c295f5a7ef038712578877375b5a2f00353c9c5cc88c7ff18e71dc08724d90fc238213b789c0b02438e336be07',
-        options: {},
-        result: {
-            tx: {
-                body: 'a400d90102818258203c388acb799a37a4f1cc99bec7626637b0b80626b9ef7c7a687282cab701178d00018182583901f8a4be8308c12b910252b6fd6ee4a98730300009382becc049a6e618476aacdafaf01e68c2f072270f078c9689da6139eba4b309e1d5615f1a0068315f021a00029e6104d901028182018200581cfb52d3055a3a3a3238ce219a3fc13fe4d8797d5062e8dd4670c7d29b',
-                hash: 'bdfac46c16d64db6e5952cc9a579660394ff8cb2386678dd635fbf8243fa89c4',
-                size: 365,
-            },
-            totalSpent: '171617',
-            fee: '171617',
-            inputs: [utxo1],
-            outputs: [
-                {
-                    isChange: true,
-                    address: changeAddress,
-                    amount: '6828383',
                     assets: [],
                 },
             ],
@@ -1508,67 +1442,33 @@ export const coinSelection = [
             inputs: [utxo1],
         },
     },
-    {
-        description: 'stake registration (custom protocol params: keyDeposit=3 ADA)',
-        utxos: [utxo1],
-        outputs: [],
-        changeAddress,
-        certificates: [
-            {
-                type: 0,
-            },
-        ] as Certificate[],
-        withdrawals: [],
-        accountPubKey:
-            'ec8fdf616242f430855ad7477acda53395eb30c295f5a7ef038712578877375b5a2f00353c9c5cc88c7ff18e71dc08724d90fc238213b789c0b02438e336be07',
-        options: { protocolParams: mockProtocolParams({ keyDeposit: '3000000' }) },
-        result: {
-            totalSpent: '3167173',
-            fee: '167173',
-            deposit: '3000000',
-            inputs: [utxo1],
-            outputs: [
-                {
-                    isChange: true,
-                    address: changeAddress,
-                    amount: '1832827',
-                    assets: [],
-                },
-            ],
-        },
-    },
-    {
-        description: 'stake deregistration (custom protocol params: keyDeposit=3 ADA)',
-        utxos: [utxo1],
-        outputs: [],
-        changeAddress,
-        certificates: [
-            {
-                type: 1,
-            },
-        ] as Certificate[],
-        withdrawals: [],
-        accountPubKey:
-            'ec8fdf616242f430855ad7477acda53395eb30c295f5a7ef038712578877375b5a2f00353c9c5cc88c7ff18e71dc08724d90fc238213b789c0b02438e336be07',
-        options: { protocolParams: mockProtocolParams({ keyDeposit: '3000000' }) },
-        result: {
-            totalSpent: '171617',
-            fee: '171617',
-            deposit: '-3000000',
-            inputs: [utxo1],
-            outputs: [
-                {
-                    isChange: true,
-                    address: changeAddress,
-                    amount: '7828383',
-                    assets: [],
-                },
-            ],
-        },
-    },
 ];
 
 export const exceptions = [
+    {
+        description: 'legacy stake registration (type 0) is rejected',
+        utxos: [utxo1],
+        outputs: [],
+        changeAddress,
+        certificates: [{ type: 0 }] as unknown as Certificate[],
+        withdrawals: [],
+        accountPubKey:
+            'ec8fdf616242f430855ad7477acda53395eb30c295f5a7ef038712578877375b5a2f00353c9c5cc88c7ff18e71dc08724d90fc238213b789c0b02438e336be07',
+        options: {},
+        result: 'UNSUPPORTED_CERTIFICATE_TYPE',
+    },
+    {
+        description: 'legacy stake deregistration (type 1) is rejected',
+        utxos: [utxo1],
+        outputs: [],
+        changeAddress,
+        certificates: [{ type: 1 }] as unknown as Certificate[],
+        withdrawals: [],
+        accountPubKey:
+            'ec8fdf616242f430855ad7477acda53395eb30c295f5a7ef038712578877375b5a2f00353c9c5cc88c7ff18e71dc08724d90fc238213b789c0b02438e336be07',
+        options: {},
+        result: 'UNSUPPORTED_CERTIFICATE_TYPE',
+    },
     {
         description: 'Not enough utxos to cover an output amount',
         utxos: [utxo1],

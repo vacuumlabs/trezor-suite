@@ -1,8 +1,6 @@
 import * as CardanoWasm from '@emurgo/cardano-serialization-lib-nodejs';
 
 export const CertificateType = {
-    STAKE_REGISTRATION: 0,
-    STAKE_DEREGISTRATION: 1,
     STAKE_DELEGATION: 2,
     STAKE_POOL_REGISTRATION: 3,
     STAKE_REGISTRATION_CONWAY: 7,

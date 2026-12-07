@@ -150,11 +150,28 @@ const transformDRep = (dRep: CardanoDRep | undefined): PROTO.CardanoDRep | undef
     };
 };
 
+const LEGACY_STAKE_CERTIFICATE_TYPES: PROTO.CardanoCertificateType[] = [
+    PROTO.CardanoCertificateType.STAKE_REGISTRATION,
+    PROTO.CardanoCertificateType.STAKE_DEREGISTRATION,
+];
+
+// Since the Dijkstra hard fork the ledger fails to decode a transaction containing these, so they
+// are rejected before reaching the device.
+export const rejectLegacyStakeCertificate = (certificate: CardanoCertificate) => {
+    if (LEGACY_STAKE_CERTIFICATE_TYPES.includes(certificate.type)) {
+        throw ERRORS.TypedError(
+            'Method_InvalidParameter',
+            'STAKE_REGISTRATION (0) and STAKE_DEREGISTRATION (1) are not accepted since the Dijkstra hard fork, use STAKE_REGISTRATION_CONWAY (7) or STAKE_DEREGISTRATION_CONWAY (8) with deposit',
+        );
+    }
+};
+
 // transform incoming certificate object to protobuf messages format
 export const transformCertificate = (
     certificate: CardanoCertificate,
 ): CertificateWithPoolOwnersAndRelays => {
     Assert(CardanoCertificate, certificate);
+    rejectLegacyStakeCertificate(certificate);
 
     if (certificate.type === PROTO.CardanoCertificateType.STAKE_DELEGATION) {
         if (!certificate.pool) {
