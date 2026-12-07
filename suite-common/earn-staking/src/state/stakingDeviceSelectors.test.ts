@@ -17,6 +17,9 @@ import { asNetworkSymbol, asNetworkSymbols } from '@trezor/network-module-types'
 
 import {
     type StakingDeviceRootState,
+    selectDeviceActiveStakingPositionEntries,
+    selectDeviceActiveStakingPositionEntriesBySymbol,
+    selectDeviceStakingEntriesByWarning,
     selectDeviceStakingEntryByWarning,
     selectDeviceStakingPositionEntries,
     selectDeviceStakingPositionEntriesBySymbol,
@@ -165,6 +168,11 @@ const emptyFiveBinariesPosition = mockStakingPosition({
     operations: ['unstake', 'vote'],
     warnings: [{ code: 'outdated-provider', providerId: adaFiveBinaries.providerId }],
 });
+const fundedFiveBinariesPosition = mockStakingPosition({
+    ...emptyFiveBinariesPosition,
+    status: 'active',
+    balances: balances({ staked: amount('5000000') }),
+});
 const trxPosition = mockStakingPosition({
     productId: trx.id,
     balances: balances({
@@ -274,6 +282,48 @@ describe('selectDeviceStakingPositionEntries', () => {
     });
 });
 
+describe('selectDeviceActiveStakingPositionEntries', () => {
+    it('keeps a registered key with an empty balance and drops an empty pool', () => {
+        const accountKeys = selectDeviceActiveStakingPositionEntries(createState()).map(
+            ({ accountKey }) => accountKey,
+        );
+
+        expect(accountKeys).toHaveLength(7);
+        expect(accountKeys).toEqual(expect.arrayContaining([adaFiveBinariesAccount.key]));
+        expect(accountKeys).not.toEqual(expect.arrayContaining([emptyPoolEthAccount.key]));
+    });
+
+    it('keeps the references across a recreated state', () => {
+        expect(selectDeviceActiveStakingPositionEntries(createState())).toBe(
+            selectDeviceActiveStakingPositionEntries(createState()),
+        );
+    });
+});
+
+describe('selectDeviceActiveStakingPositionEntriesBySymbol', () => {
+    it('keeps the active entries of one network', () => {
+        const accountKeys = selectDeviceActiveStakingPositionEntriesBySymbol(
+            createState(),
+            asNetworkSymbol('ada'),
+        ).map(({ accountKey }) => accountKey);
+
+        expect(accountKeys).toHaveLength(2);
+        expect(accountKeys).toEqual(
+            expect.arrayContaining([adaAccount.key, adaFiveBinariesAccount.key]),
+        );
+    });
+
+    it('shares the empty list for a network without an active position', () => {
+        const state = createState({
+            positions: { [emptyPoolEthAccount.key]: [emptyPoolPosition] },
+        });
+
+        expect(
+            selectDeviceActiveStakingPositionEntriesBySymbol(state, asNetworkSymbol('eth')),
+        ).toBe(selectDeviceActiveStakingPositionEntriesBySymbol(state, asNetworkSymbol('btc')));
+    });
+});
+
 describe('selectDeviceStakingPositionEntriesBySymbol', () => {
     it('keeps the entries of one network', () => {
         const state = createState();
@@ -318,27 +368,57 @@ describe('selectDeviceStakingPositionsCount', () => {
 });
 
 describe('selectDeviceStakingEntryByWarning', () => {
-    it('finds the first entry with the warning, whatever its amount', () => {
-        expect(selectDeviceStakingEntryByWarning(createState(), 'outdated-provider')).toEqual({
-            accountKey: adaFiveBinariesAccount.key,
-            position: emptyFiveBinariesPosition,
-            descriptor: adaFiveBinaries,
+    const spendableFiveBinariesAccount = { ...adaFiveBinariesAccount, availableBalance: '4000000' };
+    const otherAccounts = ACCOUNTS.filter(account => account !== adaFiveBinariesAccount);
+
+    const fundedState = (account = spendableFiveBinariesAccount) =>
+        createState({
+            accounts: [...otherAccounts, account],
+            positions: { ...POSITIONS, [account.key]: [fundedFiveBinariesPosition] },
         });
-        expect(selectDeviceStakingEntryByWarning(createState(), 'outdated-provider')).toBe(
-            selectDeviceStakingEntryByWarning(createState(), 'outdated-provider'),
+
+    it('finds the first funded entry with the warning whose account holds a spendable balance', () => {
+        const entry = {
+            accountKey: adaFiveBinariesAccount.key,
+            position: fundedFiveBinariesPosition,
+            descriptor: adaFiveBinaries,
+        };
+
+        expect(selectDeviceStakingEntryByWarning(fundedState(), 'outdated-provider')).toEqual(
+            entry,
+        );
+        expect(selectDeviceStakingEntriesByWarning(fundedState(), 'outdated-provider')).toEqual([
+            entry,
+        ]);
+        expect(selectDeviceStakingEntryByWarning(fundedState(), 'outdated-provider')).toBe(
+            selectDeviceStakingEntryByWarning(fundedState(), 'outdated-provider'),
+        );
+    });
+
+    it('skips an entry with the warning that holds no amount', () => {
+        expect(selectDeviceStakingEntryByWarning(createState(), 'outdated-provider')).toBeNull();
+    });
+
+    it('skips an entry with the warning whose account holds rewards alone', () => {
+        const state = fundedState(adaFiveBinariesAccount);
+
+        expect(selectDeviceStakingEntryByWarning(state, 'outdated-provider')).toBeNull();
+        expect(selectDeviceStakingEntriesByWarning(state, 'outdated-provider')).toBe(
+            selectDeviceStakingEntriesByWarning(state, 'missing-drep'),
         );
     });
 
     it('is null without the warning', () => {
-        expect(selectDeviceStakingEntryByWarning(createState(), 'missing-drep')).toBeNull();
+        expect(selectDeviceStakingEntryByWarning(fundedState(), 'missing-drep')).toBeNull();
     });
 
     it('ignores hidden accounts and other devices', () => {
         const state = createState({
             accounts: [
-                { ...adaFiveBinariesAccount, visible: false },
-                { ...adaFiveBinariesAccount, deviceState: OTHER_DEVICE_STATIC_SESSION_ID },
+                { ...spendableFiveBinariesAccount, visible: false },
+                { ...spendableFiveBinariesAccount, deviceState: OTHER_DEVICE_STATIC_SESSION_ID },
             ],
+            positions: { [adaFiveBinariesAccount.key]: [fundedFiveBinariesPosition] },
         });
 
         expect(selectDeviceStakingEntryByWarning(state, 'outdated-provider')).toBeNull();

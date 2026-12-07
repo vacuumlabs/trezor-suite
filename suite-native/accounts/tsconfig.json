@@ -3,9 +3,13 @@
     "compilerOptions": { "outDir": "libDev" },
     "references": [
         { "path": "../../suite-common/address" },
+        { "path": "../../suite-common/assets" },
         { "path": "../../suite-common/device" },
         {
             "path": "../../suite-common/earn-staking"
+        },
+        {
+            "path": "../../suite-common/earn-staking-common"
         },
         {
             "path": "../../suite-common/formatters"
@@ -65,9 +69,6 @@
             "path": "../../packages/styles-native"
         },
         { "path": "../../packages/theme" },
-        {
-            "path": "../../suite-common/earn-staking-common"
-        },
         { "path": "../feature-flags" },
         { "path": "../settings" },
         { "path": "../test-utils" },

@@ -11,7 +11,12 @@ import {
     asTimestamp,
     createAccountKey,
 } from '@suite-common/wallet-types';
-import { mockAccountToken, mockWalletAccount } from '@suite-common/wallet-types/mocks';
+import {
+    mockAccountToken,
+    mockSolanaStakingAccount,
+    mockWalletAccount,
+} from '@suite-common/wallet-types/mocks';
+import type { AccountInfo } from '@trezor/connect';
 
 import * as fixtures from './__fixtures__/accountUtils';
 import {
@@ -20,6 +25,7 @@ import {
     findAccountDevice,
     findAccountsByAddress,
     findTransactionSenderAccount,
+    getAccountBalanceWithStaking,
     getAccountFiatBalance,
     getAccountIdentifier,
     getAccountSpecific,
@@ -580,6 +586,42 @@ describe('account utils', () => {
         account.addresses = enhanceAddresses(accountInfo, account);
         expect(account.addresses.change).toEqual([]);
     });
+
+    it('enhanceAddresses: count each pending tx once per address', () => {
+        const getAddr = (address: string, transfers: number) => ({ address, transfers });
+        const account: Pick<Account, 'networkType' | 'index' | 'addresses'> = {
+            networkType: 'bitcoin',
+            index: 0,
+            addresses: undefined,
+        };
+        const accountInfo = {
+            addresses: {
+                change: [getAddr('A', 0), getAddr('B', 0), getAddr('C', 0)],
+            },
+            history: {
+                transactions: [
+                    // A is in an input and twice in the outputs of one tx
+                    {
+                        blockHeight: 0,
+                        details: {
+                            vin: [{ addresses: ['A'] }, {}],
+                            vout: [{ addresses: ['A', 'B'] }, { addresses: ['A'] }],
+                        },
+                    },
+                    { blockHeight: -1, details: { vin: [{ addresses: ['B', 'B'] }], vout: [] } },
+                    // confirmed, not counted
+                    { blockHeight: 1, details: { vin: [{ addresses: ['C'] }], vout: [] } },
+                ],
+            },
+            page: { index: 1 },
+        } as Partial<AccountInfo> as AccountInfo;
+
+        expect(enhanceAddresses(accountInfo, account)?.change).toEqual([
+            getAddr('A', 1),
+            getAddr('B', 2),
+            getAddr('C', 0),
+        ]);
+    });
 });
 
 describe(haveTokenBalancesChanged.name, () => {
@@ -714,6 +756,59 @@ describe(getDirectRpcHistoryState.name, () => {
 });
 
 describe(isAccountOutdated.name, () => {
+    it('detects a changed external stake balance in the same epoch', () => {
+        const account = mockSolanaStakingAccount('everstakeAndExternal');
+        const externalStakes = account.misc?.solExternalStakingAccounts ?? [];
+        expect(externalStakes).toHaveLength(2);
+
+        expect(
+            isAccountOutdated(account, {
+                ...account,
+                misc: {
+                    ...account.misc,
+                    solExternalStakingAccounts: externalStakes.map(stake => ({
+                        ...stake,
+                        stake: '1',
+                    })),
+                },
+            }),
+        ).toBe(true);
+    });
+
+    it('ignores reordered Solana stake accounts while still detecting changed balances', () => {
+        const account = mockSolanaStakingAccount('mixed');
+        const stakes = account.misc?.solStakingAccounts ?? [];
+        expect(stakes.length).toBeGreaterThan(1);
+        const reordered = [...stakes].reverse();
+        const changed = reordered.map((stake, index) =>
+            index === 0 ? { ...stake, stake: '1' } : stake,
+        );
+
+        expect(
+            isAccountOutdated(account, {
+                ...account,
+                misc: { ...account.misc, solStakingAccounts: reordered },
+            }),
+        ).toBe(false);
+        expect(
+            isAccountOutdated(account, {
+                ...account,
+                misc: { ...account.misc, solStakingAccounts: changed },
+            }),
+        ).toBe(true);
+    });
+
+    it('refreshes withdrawn Solana stake even when epoch and wallet history are unchanged', () => {
+        const account = mockSolanaStakingAccount('deactivated');
+        const freshInfo = { ...account, misc: { ...account.misc, solStakingAccounts: [] } };
+
+        expect(isAccountOutdated(account, account)).toBe(false);
+        expect(isAccountOutdated(account, freshInfo)).toBe(true);
+        const withoutStakeSnapshot = { ...account, misc: { solEpoch: account.misc?.solEpoch } };
+        expect(isAccountOutdated(account, withoutStakeSnapshot)).toBe(false);
+        expect(isAccountOutdated(withoutStakeSnapshot, freshInfo)).toBe(false);
+    });
+
     fixtures.isAccountOutdated.forEach(f => {
         it(f.description, () => {
             expect(isAccountOutdated(f.account, f.freshInfo)).toBe(f.result);
@@ -754,6 +849,26 @@ describe(getFirmwareDescriptor.name, () => {
         expect(getFirmwareDescriptor({ descriptor }, { withChecksum: true })).toEqual(
             firmwareDescriptor,
         );
+    });
+});
+
+describe(getAccountBalanceWithStaking.name, () => {
+    it('adds the staking balance in the smallest unit to the formatted balance', () => {
+        expect(
+            getAccountBalanceWithStaking({
+                account: { symbol: ethSymbol, formattedBalance: '1.5' },
+                stakingBalance: '2050000000000000000',
+            }),
+        ).toBe('3.55');
+    });
+
+    it('keeps the formatted balance as it is without staking, its reserve included', () => {
+        expect(
+            getAccountBalanceWithStaking({
+                account: { symbol: asNetworkSymbol('xrp'), formattedBalance: '3.11' },
+                stakingBalance: '0',
+            }),
+        ).toBe('3.11');
     });
 });
 

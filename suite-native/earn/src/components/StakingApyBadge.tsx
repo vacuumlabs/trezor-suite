@@ -1,12 +1,18 @@
-import { useFormatters } from '@suite-common/formatters';
+import { useSelector } from 'react-redux';
+
+import {
+    type StakingRootState,
+    selectStakingAccountNotice,
+    useNetworkStakingRate,
+} from '@suite-common/earn-staking';
 import { type Account } from '@suite-common/wallet-types';
+import { isApyAvailable } from '@suite-common/wallet-utils';
 import { HStack, Text } from '@suite-native/atoms';
 import { Icon } from '@suite-native/icons';
 import { Translation } from '@suite-native/intl';
 
 import { type TokenYieldRateToken } from '../hooks/useAssetYieldRate';
-import { useStakingRate } from '../hooks/useStakingRate';
-import { getStakingRateLabelType } from '../utils/getYieldRateLabelType';
+import { useFormattedEarnRate } from '../hooks/useFormattedEarnRate';
 
 type StakingApyBadgeProps = {
     account: Account;
@@ -14,22 +20,51 @@ type StakingApyBadgeProps = {
 };
 
 export const StakingApyBadge = ({ account }: StakingApyBadgeProps) => {
-    const { PercentageFormatter } = useFormatters();
-    const { rate } = useStakingRate({ accountKey: account.key, symbol: account.symbol });
+    const { rate, rateKind, isPending } = useNetworkStakingRate({
+        networkSymbol: account.symbol,
+        accountKey: account.key,
+    });
+    const formattedRate = useFormattedEarnRate(rate);
+    const notice = useSelector((state: StakingRootState) =>
+        selectStakingAccountNotice(state, account.key),
+    );
 
-    if (!rate) return null;
+    if (notice?.kind === 'outdated-provider') return null;
+
+    if (notice?.kind === 'no-stake-pool') {
+        return (
+            <Text
+                variant="body-sm"
+                color="contentSecondary"
+                testID="@accountList/item/yieldRateBadge"
+            >
+                <Translation id="earn.zeroApyBadge" />
+            </Text>
+        );
+    }
+
+    // A product without a rate, a testnet, says so once its info is cached.
+    if (isPending || rateKind === null) return null;
+
+    if (!isApyAvailable(rate)) {
+        return (
+            <Text
+                variant="body-sm"
+                color="contentSecondary"
+                testID="@accountList/item/yieldRateBadge"
+            >
+                {formattedRate}
+            </Text>
+        );
+    }
 
     return (
         <HStack spacing="sp8" alignItems="center" testID="@accountList/item/yieldRateBadge">
             <Icon name="trendUp" size="medium" color="borderOnDarkBrand" />
             <Text variant="body-sm" color="borderOnDarkBrand">
                 <Translation
-                    id={
-                        getStakingRateLabelType(account.symbol) === 'apr'
-                            ? 'earn.yieldRateBadge.apr'
-                            : 'earn.yieldRateBadge.apy'
-                    }
-                    values={{ value: PercentageFormatter.format(rate) }}
+                    id={rateKind === 'apr' ? 'earn.yieldRateBadge.apr' : 'earn.yieldRateBadge.apy'}
+                    values={{ value: formattedRate }}
                 />
             </Text>
         </HStack>

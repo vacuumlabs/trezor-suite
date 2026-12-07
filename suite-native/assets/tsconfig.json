@@ -5,9 +5,6 @@
         { "path": "../../suite-common/assets" },
         { "path": "../../suite-common/device" },
         {
-            "path": "../../suite-common/earn-staking"
-        },
-        {
             "path": "../../suite-common/fiat-services"
         },
         {
@@ -39,7 +36,6 @@
         },
         { "path": "../accounts" },
         { "path": "../atoms" },
-        { "path": "../discovery" },
         { "path": "../earn" },
         { "path": "../formatters" },
         { "path": "../icons" },
@@ -55,9 +51,6 @@
             "path": "../../packages/styles-native"
         },
         { "path": "../../packages/utils" },
-        {
-            "path": "../../suite-common/earn-staking-common"
-        },
         { "path": "../test-utils-store" }
     ]
 }

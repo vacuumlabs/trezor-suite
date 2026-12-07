@@ -1,12 +1,11 @@
 import { useTranslation } from '@suite/intl';
-import { type GeneralPrecomposedTransactionFinal } from '@suite-common/wallet-types';
+import { type Account, type GeneralPrecomposedTransactionFinal } from '@suite-common/wallet-types';
 import { calculateTronFeeBreakdown } from '@suite-common/wallet-utils';
 import { Note } from '@trezor/components';
 import { ReceiptIcon } from '@trezor/icons';
 
 import { FormattedCryptoAmount } from '#src/components/suite/FormattedCryptoAmount';
 import { getTronFeeLimitSun } from '#src/components/wallet/Fees/feeUtils';
-import { type Account } from '#src/types/wallet';
 
 type TransactionReviewTronFeeNotesProps = {
     tx: GeneralPrecomposedTransactionFinal;
@@ -33,7 +32,7 @@ export const TransactionReviewTronFeeNotes = ({
                     <FormattedCryptoAmount
                         disableHiddenPlaceholder
                         value={trxBurned.toString()}
-                        symbol={account.symbol}
+                        networkSymbol={account.symbol}
                     />
                 </Note>
             )}

@@ -24,10 +24,12 @@ import {
 import { type Device, type DeviceState, type StaticSessionId } from '@trezor/connect';
 import {
     DeviceModelInternal,
+    type WalletDescriptor,
     getFirmwareRevision,
     getFirmwareVersion,
     getFirmwareVersionArray,
     hasBitcoinOnlyFirmware,
+    parseStaticSessionId,
 } from '@trezor/device-utils';
 import { getSuiteVersion } from '@trezor/env-utils';
 import { createWeakMapSelector, returnStableArrayIfEmpty } from '@trezor/redux-utils';
@@ -44,7 +46,7 @@ const createMemoizedSelector = createWeakMapSelector.withTypes<DeviceRootState>(
 
 export const selectDevices = (state: DeviceRootState) => state.device?.devices;
 
-export const selectDevicesCount = (state: DeviceRootState) => state.device?.devices?.length;
+export const selectDevicesCount = (state: DeviceRootState) => selectDevices(state)?.length;
 
 export const selectSelectedDevice = (state: DeviceRootState) => state.device.selectedDevice;
 
@@ -363,6 +365,50 @@ export const selectSelectedDeviceLabelOrName = createMemoizedSelector(
 export const selectDeviceId = createMemoizedSelector(
     [selectSelectedDevice],
     selectedDevice => selectedDevice?.id ?? null,
+);
+
+const findStandardWallet = (
+    devices: TrezorDevice[],
+    deviceId: TrezorDevice['id'],
+): TrezorDeviceWithState | null =>
+    devices.find(
+        (instance): instance is TrezorDeviceWithState =>
+            instance.id === deviceId &&
+            instance.useEmptyPassphrase === true &&
+            isTrezorDeviceWithState(instance),
+    ) ?? null;
+
+const getStandardWalletDescriptor = (
+    standardWallet: TrezorDeviceWithState | null,
+): WalletDescriptor | null =>
+    standardWallet === null
+        ? null
+        : parseStaticSessionId(standardWallet.state.staticSessionId).walletDescriptor;
+
+/**
+ * Selects a discovered standard wallet session. Returns null if it doesn't exist, or exists without state.
+ */
+export const selectStandardWalletByDeviceId = createMemoizedSelector(
+    [selectDevices, (_state, deviceId: string | undefined) => deviceId],
+    findStandardWallet,
+);
+
+/**
+ * Selects a discovered standard wallet session of currently selected device. Returns null if it doesn't exist, or exists without state.
+ */
+export const selectStandardWallet = createMemoizedSelector(
+    [selectDevices, selectDeviceId],
+    findStandardWallet,
+);
+
+export const selectStandardWalletDescriptorByDeviceId = createMemoizedSelector(
+    [selectStandardWalletByDeviceId],
+    getStandardWalletDescriptor,
+);
+
+export const selectStandardWalletDescriptor = createMemoizedSelector(
+    [selectStandardWallet],
+    getStandardWalletDescriptor,
 );
 
 export const selectDeviceModelById = createMemoizedSelector(

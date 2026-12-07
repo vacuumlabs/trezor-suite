@@ -7,9 +7,6 @@
         {
             "path": "../../suite-common/formatters"
         },
-        {
-            "path": "../../suite-common/message-system"
-        },
         { "path": "../../suite-common/networks" },
         {
             "path": "../../suite-common/suite-sync"
@@ -77,6 +74,9 @@
         },
         {
             "path": "../../suite-native/transactions"
+        },
+        {
+            "path": "../../packages/blockchain-core"
         },
         {
             "path": "../../packages/blockchain-link-types"

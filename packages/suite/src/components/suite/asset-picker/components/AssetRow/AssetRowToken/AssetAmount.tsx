@@ -1,4 +1,5 @@
 import { AssetValue } from '@suite/assets';
+import { HiddenPlaceholder } from '@suite/discreet-mode';
 import { Translation } from '@suite/intl';
 import { useFormatters } from '@suite-common/formatters';
 import { type TokenAddress } from '@suite-common/tokens';
@@ -9,7 +10,7 @@ import { asAmountUnit } from '@suite-common/wallet-utils';
 import { Column, Text } from '@trezor/components';
 import { BigNumber } from '@trezor/utils';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 export type AssetAmountProps = {
     networkSymbol: NetworkSymbol;
@@ -58,7 +59,9 @@ export function AssetAmount({
                     typographyStyle={isFiatPrimary ? 'body-md' : 'body-sm'}
                     isDisabled={isDisabled}
                 >
-                    <BaseCurrencyAmountFormatter value={fiatAmount} currency={fiatCurrency} />
+                    <HiddenPlaceholder>
+                        <BaseCurrencyAmountFormatter value={fiatAmount} currency={fiatCurrency} />
+                    </HiddenPlaceholder>
                 </Text>
             )}
             {!fiatAmount && showNoTradingPairText && (

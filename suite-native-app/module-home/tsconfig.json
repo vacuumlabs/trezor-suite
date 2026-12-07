@@ -45,9 +45,6 @@
         { "path": "../../suite-native/atoms" },
         { "path": "../../suite-native/banners" },
         {
-            "path": "../../suite-native/blockchain"
-        },
-        {
             "path": "../../suite-native/bluetooth"
         },
         {
@@ -60,7 +57,6 @@
         {
             "path": "../../suite-native/discovery"
         },
-        { "path": "../../suite-native/earn" },
         {
             "path": "../../suite-native/experimental-features"
         },
@@ -74,7 +70,6 @@
         {
             "path": "../../suite-native/formatters"
         },
-        { "path": "../../suite-native/graph" },
         { "path": "../../suite-native/icons" },
         { "path": "../../suite-native/intl" },
         { "path": "../../suite-native/link" },
@@ -83,6 +78,9 @@
         },
         {
             "path": "../../suite-native/performance-metrics"
+        },
+        {
+            "path": "../../suite-native/refer-a-friend"
         },
         { "path": "../../suite-native/settings" },
         {
@@ -96,6 +94,7 @@
             "path": "../../packages/dependency-injection"
         },
         { "path": "../../packages/device-utils" },
+        { "path": "../../packages/env-utils" },
         { "path": "../../packages/redux-utils" },
         {
             "path": "../../packages/styles-native"

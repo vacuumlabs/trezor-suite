@@ -38,6 +38,7 @@ import {
     subunitsToUnits,
     tryGetAccountIdentity,
 } from '@suite-common/wallet-utils';
+import { TrezorBlockchain, normalizeBlockchainError } from '@trezor/blockchain-core';
 import { type BlockbookTransaction } from '@trezor/blockchain-link-types';
 import TrezorConnect, { type PROTO } from '@trezor/connect';
 import {
@@ -51,7 +52,7 @@ import { type Getter } from '@trezor/dependency-injection';
 import { getFirmwareVersionArray } from '@trezor/device-utils';
 import { Calldata } from '@trezor/network-ethereum-suite-common';
 import { type ActionsFromAsyncThunk, createThunk } from '@trezor/redux-utils';
-import { type Ok, exhaustive } from '@trezor/type-utils';
+import { type Ok, err, exhaustive } from '@trezor/type-utils';
 import { BigNumber, cloneObject, typedObjectEntries } from '@trezor/utils';
 
 import { sendFormActions } from './sendFormActions';
@@ -386,13 +387,13 @@ export const synchronizeSentTransactionThunk = createThunk<
                 // EVM cancel/bump: when the precomposed tx replaces a prior pending tx (identified by
                 // prevTxid), evict the old tx from the store immediately. The backend notification is
                 // delayed, and keeping the replaced tx visible would show the user a stale pending entry.
-                // blockchainGetTransactions is called to confirm the old tx is truly gone from the
+                // TrezorBlockchain.getTransactions is called to confirm the old tx is truly gone from the
                 // mempool before the local removal takes effect; its response is not awaited because we
                 // dispatch removeTransaction optimistically and the backend will correct any discrepancy
                 // on the next account sync.
                 if ('prevTxid' in precomposedTransaction && precomposedTransaction.prevTxid) {
                     const { prevTxid } = precomposedTransaction;
-                    void TrezorConnect.blockchainGetTransactions({
+                    void TrezorBlockchain.getTransactions({
                         txs: [prevTxid],
                         coin: asCoinSymbol(selectedAccount.symbol),
                     });
@@ -515,12 +516,12 @@ export const pushSendFormTransactionThunk = createThunk<
                 message: 'Transaction not found.',
             });
 
-        const pushTxResponse = await TrezorConnect.pushTransaction({
+        const pushTxResponse = await TrezorBlockchain.pushTransaction({
             tx: serializedTx.tx,
             coin: asCoinSymbol(serializedTx.symbol),
             identity: tryGetAccountIdentity(selectedAccount),
             disableAlternativeRPC: !isMevProtectionEnabled,
-        });
+        }).catch((error: unknown) => err(normalizeBlockchainError(error)));
 
         // close modal regardless result
         dispatch(onModalCancel());
@@ -622,7 +623,7 @@ export const pushSendFormTransactionThunk = createThunk<
         } else {
             dispatch(
                 notificationsActions.addToast({
-                    type: 'sign-tx-error',
+                    type: 'broadcast-tx-error',
                     error: pushTxResponse.error.message,
                 }),
             );
@@ -670,7 +671,7 @@ export const pushSendFormRawTransactionThunk = createThunk<
 >(
     `${SEND_MODULE_PREFIX}/pushSendFormRawTransactionThunk`,
     async (payload, { dispatch, getState, fulfillWithValue, rejectWithValue }) => {
-        const sentTx = await TrezorConnect.pushTransaction({
+        const sentTx = await TrezorBlockchain.pushTransaction({
             tx: payload.tx,
             coin: asCoinSymbol(payload.symbol),
             identity: payload.identity,
@@ -696,7 +697,7 @@ export const pushSendFormRawTransactionThunk = createThunk<
 
             dispatch(
                 notificationsActions.addToast({
-                    type: 'sign-tx-error',
+                    type: 'broadcast-tx-error',
                     error: sentTx.error.message,
                 }),
             );
@@ -821,7 +822,7 @@ export const signTransactionThunk = createThunk<
                 : undefined;
 
         if (response?.payload?.serializedTx)
-            // store serializedTx in reducer (TrezorConnect.pushTransaction params) to be used in TransactionReviewModal and pushTransaction method
+            // store serializedTx in reducer (TrezorBlockchain.pushTransaction params) to be used in TransactionReviewModal and pushTransaction method
             dispatch(
                 sendFormActions.storeSignedTransaction({
                     serializedTx: {

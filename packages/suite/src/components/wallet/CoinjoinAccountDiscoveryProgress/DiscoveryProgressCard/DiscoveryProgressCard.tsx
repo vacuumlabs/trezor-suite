@@ -6,8 +6,8 @@ import { Card, Column, H3, LottieAnimation, ProgressBar, useMediaQuery } from '@
 import { typography, typographyStylesBase } from '@trezor/theme';
 import { localizeNumber } from '@trezor/utils';
 
-import { useCoinjoinAccountLoadingProgress } from '#src/hooks/coinjoin';
-import { useSelector } from '#src/hooks/suite';
+import { useCoinjoinAccountLoadingProgress } from '#src/hooks/coinjoin/useCoinjoinAccountLoadingProgress';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { DiscoveryCaption } from './DiscoveryCaption';
 import { PrivacyIllustration } from './PrivacyIllustration/PrivacyIllustration';

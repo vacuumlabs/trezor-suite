@@ -2,6 +2,7 @@ import type { CryptoId } from 'invity-api';
 
 import { type NetworkSymbol, type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
+import { selectTradingExchangeQuotes } from '@suite-common/trading';
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { type AccountsRootState } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
@@ -15,12 +16,9 @@ import { exchangeQuotes, getBtcAccount, getWalletState } from '@suite-native/tra
 
 import { type TradingRootState } from '../reducers';
 import {
-    selectExchangeAmountLimits,
     selectExchangeBuyTradeableAssets,
-    selectExchangeQuotes,
     selectExchangeSelectedReceiveAccount,
     selectExchangeSelectedSendAccount,
-    selectTradingExchange,
 } from './exchangeSelectors';
 
 const supportedCoins: readonly NetworkSymbol[] = [
@@ -42,10 +40,6 @@ describe('exchangeSelectors', () => {
                 [FeatureFlag.AreExperimentalOnlyNetworksEnabled]: false,
             } as FeatureFlagsRootState['featureFlags'],
         };
-    });
-
-    it('selectTradingExchange should select trading exchange state', () => {
-        expect(selectTradingExchange(state)).toEqual(state.wallet.trading.exchange);
     });
 
     describe('selectExchangeSelectedSendAccount', () => {
@@ -185,21 +179,11 @@ describe('exchangeSelectors', () => {
         });
     });
 
-    describe('selectExchangeQuotes', () => {
+    describe('selectTradingExchangeQuotes', () => {
         it('should return exchange.quotes', () => {
             state.wallet.trading.exchange.quotes = exchangeQuotes;
 
-            expect(selectExchangeQuotes(state)).toEqual(exchangeQuotes);
-        });
-    });
-
-    describe('selectExchangeAmountLimits', () => {
-        it('should return amount limits', () => {
-            expect(selectExchangeAmountLimits(state)).toEqual({
-                currency: 'BTC',
-                minCrypto: '0.0001',
-                maxCrypto: '50',
-            });
+            expect(selectTradingExchangeQuotes(state)).toEqual(exchangeQuotes);
         });
     });
 });

@@ -15,7 +15,7 @@ export {
     type StakingOperationErrorCode,
     type StakingSigningErrorCode,
 } from './stakingAdapterError';
-export { stakingAmountSchema, type StakingAmount } from './stakingAmount';
+export { stakingAmountSchema, ZERO_STAKING_AMOUNT, type StakingAmount } from './stakingAmount';
 export {
     assertComposedStakingStep,
     assertSignedStakingStep,
@@ -114,11 +114,13 @@ export {
     type TronResourceAmounts,
 } from './stakingPositionDetails';
 export {
+    getStakingEarningAmount,
     getStakingPositionAmount,
     getStakingPositionAmountOutsideBalance,
     getStakingPositionPrincipal,
     getStakingPositionRate,
     hasPendingStakingOperation,
+    hasStakingPositionWarning,
     isStakingPositionActive,
     type GetStakingPositionRateParams,
 } from './utils/stakingPositionUtils';

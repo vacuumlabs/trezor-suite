@@ -42,6 +42,7 @@
         "@suite-common/wallet-types": "workspace:*",
         "@suite-common/wallet-utils": "workspace:*",
         "@trezor/analytics-uploader": "workspace:*",
+        "@trezor/blockchain-core": "workspace:*",
         "@trezor/blockchain-link": "workspace:*",
         "@trezor/blockchain-link-types": "workspace:*",
         "@trezor/blockchain-link-utils": "workspace:*",
@@ -71,8 +72,8 @@
         "lodash": "^4.18.1",
         "react": "19.3.0",
         "react-hook-form": "^7.91.0",
-        "react-redux": "9.3.0",
-        "viem": "^2.57.2"
+        "react-redux": "9.3.1",
+        "viem": "^2.57.16"
     },
     "devDependencies": {
         "@trezor/requirements": "workspace:*"

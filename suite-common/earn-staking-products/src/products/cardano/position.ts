@@ -59,7 +59,7 @@ const getPendingFirstStakePosition = ({
             withdrawable: ZERO_STAKING_AMOUNT,
             rewards: ZERO_STAKING_AMOUNT,
         },
-        activations: [{ amount: availableBalance, availableAt: null }],
+        activations: [{ amount: availableBalance, startedAt: null, availableAt: null }],
         unlocks: [],
         targets: [],
         operations: [],
@@ -124,6 +124,7 @@ export const getCardanoProductPosition = ({
             ? [{ code: 'outdated-provider' as const, providerId: provider.id }]
             : []),
         ...(isWithdrawalBlocked ? [{ code: 'missing-drep' as const }] : []),
+        ...(poolId === null ? [{ code: 'no-stake-pool' as const }] : []),
     ];
 
     const details: StakingPositionDetails = { kind: 'cardano-delegation', poolId, drep };

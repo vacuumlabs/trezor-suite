@@ -2,11 +2,17 @@ import type { DeviceRootState } from '@suite-common/device';
 import {
     type StakingPositionWarningCode,
     getStakingPositionAmount,
+    hasStakingPositionWarning,
+    isStakingPositionActive,
 } from '@suite-common/earn-staking-common';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
-import { type AccountsRootState, selectVisibleDeviceAccounts } from '@suite-common/wallet-core';
+import {
+    type AccountsRootState,
+    selectAccountByKey,
+    selectVisibleDeviceAccounts,
+} from '@suite-common/wallet-core';
 import type { Account } from '@suite-common/wallet-types';
-import { sortByCoin } from '@suite-common/wallet-utils';
+import { isPositiveBalance, sortByCoin } from '@suite-common/wallet-utils';
 import type { NetworkSymbol } from '@trezor/network-module-types';
 import {
     createWeakMapSelector,
@@ -59,6 +65,8 @@ const selectDeviceCountedStakingPositionEntries = createWeakMapSelector(
         ),
 );
 
+// The funded entries make the Earn list; the active ones, which a registered key with an empty
+// balance still is, decide whether a network has staking at all.
 export const selectDeviceStakingPositionEntries = createWeakMapSelector(
     [selectDeviceCountedStakingPositionEntries],
     (entries): readonly StakingPositionEntry[] =>
@@ -67,6 +75,26 @@ export const selectDeviceStakingPositionEntries = createWeakMapSelector(
                 ...entries.filter(({ position }) =>
                     new BigNumber(getStakingPositionAmount(position)).gt(0),
                 ),
+            ),
+        ),
+);
+
+export const selectDeviceActiveStakingPositionEntries = createWeakMapSelector(
+    [selectDeviceCountedStakingPositionEntries],
+    (entries): readonly StakingPositionEntry[] =>
+        returnStableArrayIfEmpty(
+            createStableEntries(
+                ...entries.filter(({ position }) => isStakingPositionActive(position)),
+            ),
+        ),
+);
+
+export const selectDeviceActiveStakingPositionEntriesBySymbol = createWeakMapSelector(
+    [selectDeviceActiveStakingPositionEntries, selectNetworkSymbolParam],
+    (entries, networkSymbol): readonly StakingPositionEntry[] =>
+        returnStableArrayIfEmpty(
+            createStableEntries(
+                ...entries.filter(({ descriptor }) => descriptor.networkSymbol === networkSymbol),
             ),
         ),
 );
@@ -94,10 +122,31 @@ export const selectDeviceStakingSymbols = createWeakMapSelector(
 export const selectDeviceStakingPositionsCount = (state: StakingDeviceRootState): number =>
     selectDeviceStakingPositionEntries(state).length;
 
+const selectWarningCodeParam = (
+    _state: StakingDeviceRootState,
+    code: StakingPositionWarningCode,
+): StakingPositionWarningCode => code;
+
+// The funded entries with the warning whose account holds a spendable balance: a banner that
+// shows a warning asks for a transaction, which a position that holds rewards alone cannot pay
+// for, so the legacy desktop banner wanted an available balance.
+export const selectDeviceStakingEntriesByWarning = createWeakMapSelector(
+    [selectState, selectDeviceStakingPositionEntries, selectWarningCodeParam],
+    (state, entries, code): readonly StakingPositionEntry[] =>
+        returnStableArrayIfEmpty(
+            createStableEntries(
+                ...entries.filter(
+                    ({ accountKey, position }) =>
+                        hasStakingPositionWarning(position, code) &&
+                        isPositiveBalance(
+                            selectAccountByKey(state, accountKey)?.availableBalance ?? '0',
+                        ),
+                ),
+            ),
+        ),
+);
+
 export const selectDeviceStakingEntryByWarning = (
     state: StakingDeviceRootState,
     code: StakingPositionWarningCode,
-): StakingPositionEntry | null =>
-    selectDeviceCountedStakingPositionEntries(state).find(({ position }) =>
-        position.warnings.some(warning => warning.code === code),
-    ) ?? null;
+): StakingPositionEntry | null => selectDeviceStakingEntriesByWarning(state, code)[0] ?? null;

@@ -101,7 +101,9 @@ describe('getEthereumEverstakePooledProductPosition', () => {
                 ...emptyPosition,
                 status: 'activating',
                 balances: { ...emptyPosition.balances, pending: amount(`75${ETHER.slice(2)}`) },
-                activations: [{ amount: amount(`75${ETHER.slice(2)}`), availableAt: null }],
+                activations: [
+                    { amount: amount(`75${ETHER.slice(2)}`), startedAt: null, availableAt: null },
+                ],
             },
         },
         {
@@ -110,7 +112,9 @@ describe('getEthereumEverstakePooledProductPosition', () => {
                 ...emptyPosition,
                 status: 'activating',
                 balances: { ...emptyPosition.balances, pending: amount(`25${ETHER.slice(2)}`) },
-                activations: [{ amount: amount(`25${ETHER.slice(2)}`), availableAt: null }],
+                activations: [
+                    { amount: amount(`25${ETHER.slice(2)}`), startedAt: null, availableAt: null },
+                ],
             },
         },
         {
@@ -387,6 +391,26 @@ describe('getEthereumEverstakePooledProductPosition', () => {
                     minedTransaction('0x3a29dbae', 1_700_050_000),
                 ]),
             ).toEqual({ activatesAt: [1_700_100_000 * 1000 + 4 * DAY_MS], unlocksAt: [] });
+        });
+
+        const readStartedAt = (scenario: EthereumStakingScenario) =>
+            getEthereumEverstakePooledProductPosition({
+                productId: eth.id,
+                poolAddress: ETH_POOL_ADDRESS,
+                account: mockEthereumStakingAccount(scenario),
+                productInfo,
+                transactions: [
+                    minedTransaction('0x3a29dbae', 1_700_000_000),
+                    minedTransaction('0x3a29dbae', 1_700_100_000),
+                ],
+            })?.activations.map(({ startedAt }) => startedAt);
+
+        it('starts the queue wait at the latest mined stake once the pool has deposited it', () => {
+            expect(readStartedAt('pendingDeposited')).toEqual([1_700_100_000 * 1000]);
+        });
+
+        it('leaves the queue wait unstarted while the pool still collects the stake', () => {
+            expect(readStartedAt('pending')).toEqual([null]);
         });
 
         it('dates the unlock from the latest mined unstake and the exit period', () => {
