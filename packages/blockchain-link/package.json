@@ -75,7 +75,7 @@
         "@types/node": "22.13.10",
         "html-webpack-plugin": "5.6.8",
         "tiny-worker": "^2.3.0",
-        "webpack": "5.111.1",
+        "webpack": "5.112.2",
         "worker-loader": "^3.0.8"
     },
     "dependencies": {
@@ -88,9 +88,9 @@
         "@trezor/utils": "workspace:*",
         "@trezor/utxo-lib": "workspace:*",
         "@trezor/websocket-client": "workspace:*",
-        "@types/web": "^0.0.345",
+        "@types/web": "^0.0.360",
         "socks-proxy-agent": "8.0.5",
-        "viem": "^2.57.2"
+        "viem": "^2.57.16"
     },
     "peerDependencies": {
         "tslib": "^2.6.2"

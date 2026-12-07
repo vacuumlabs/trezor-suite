@@ -1,4 +1,9 @@
-import { type AcquiredDevice, type TrezorDevice } from '@suite-common/suite-types';
+import {
+    type AcquiredDevice,
+    type DeviceKey,
+    type TrezorDevice,
+    asDeviceKey,
+} from '@suite-common/suite-types';
 import {
     DEVICE,
     type Device,
@@ -12,7 +17,7 @@ import { DEFAULT_FLAGSHIP_MODEL } from '@trezor/device';
 import { DeviceModelInternal, getNarrowedDeviceModelInternal } from '@trezor/device-utils';
 import { exhaustive } from '@trezor/type-utils';
 import * as URLS from '@trezor/urls';
-import { hasProp, isArrayMember, unique } from '@trezor/utils';
+import { getWeakRandomId, hasProp, isArrayMember, unique } from '@trezor/utils';
 
 export type DeviceStatus =
     | 'acquired'
@@ -119,13 +124,13 @@ export const deviceNeedsAttention = (deviceStatus: DeviceStatus): boolean => {
         case 'device-hard-locked':
         case 'device-pin-locked':
         case 'device-thp-locked':
+        case 'device-rebooting':
             return true;
 
         case 'disconnected':
         case 'unavailable': // this case is already solved in Account view @wallet-components/AccountMode/DeviceUnavailable
         case 'firmware-recommended':
         case 'connected':
-        case 'device-rebooting':
         case 'unknown':
         case 'acquired':
             return false;
@@ -152,6 +157,9 @@ export const shouldDisplayInitialWarningIcon = (deviceStatus: DeviceStatus | nul
 };
 
 export const getIsDeviceRemembered = (device?: TrezorDevice): boolean => !!device?.remember;
+
+// Weak randomness is enough: the key only identifies a local entry.
+export const generateDeviceKey = (): DeviceKey => asDeviceKey(getWeakRandomId(16));
 
 // Is a Suite extended device acquired (corresponds to Connect "known")
 export const isDeviceAcquired = (device?: TrezorDevice): device is AcquiredDevice =>

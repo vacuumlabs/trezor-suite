@@ -3,6 +3,7 @@ import type {
     FirmwareVersion,
     StakingOperation,
     StakingPlatform,
+    StakingPlatformSupport,
     StakingProductAccess,
     StakingProductDescriptor,
     StakingProductId,
@@ -12,9 +13,13 @@ import {
     type MessageSystemRootState,
     selectFeatureMessageContent,
     selectIsFeatureDisabled,
+    selectMessageSystem,
 } from '@suite-common/message-system';
 import { type NetworksRootState, selectSupportedNetworkSymbols } from '@suite-common/networks';
+import { type AccountsRootState, selectAccountByKey } from '@suite-common/wallet-core';
+import type { AccountKey } from '@suite-common/wallet-types';
 import { isTestnet } from '@suite-common/wallet-utils';
+import type { NetworkSymbol } from '@trezor/network-module-types';
 import {
     createWeakMapSelector,
     returnStableArrayIfEmpty,
@@ -22,6 +27,11 @@ import {
 } from '@trezor/redux-utils';
 import { type VersionArray, versionUtils } from '@trezor/utils';
 
+import {
+    isStakingPositionDelegatedOutside,
+    selectCountedStakingPositionEntriesByAccount,
+    selectStakingAccountPositionEntry,
+} from './stakingAccountSelectors';
 import type { StakingRootState } from './stakingReducer';
 import {
     selectStakingPlatform,
@@ -48,6 +58,8 @@ export type StakingAccessRootState = StakingRootState & MessageSystemRootState &
 
 export type StakingPromoRootState = StakingRootState & NetworksRootState;
 
+export type StakingAccountProductRootState = StakingRootState & AccountsRootState;
+
 const NO_OPERATIONS: readonly StakingOperation[] = [];
 
 const NO_DISABLED_OPERATIONS: StakingDisabledOperations = {};
@@ -69,10 +81,17 @@ const toFeatureDomain = (feature: string) => feature as FeatureDomain;
 const selectProductDescriptorParam = (state: StakingRootState, productId: StakingProductId) =>
     selectStakingProductDescriptor(state, productId);
 
-const selectMessageSystem = (state: MessageSystemRootState) => state.messageSystem;
-
 const selectAreTestnetsEnabledParam = (_state: StakingRootState, areTestnetsEnabled: boolean) =>
     areTestnetsEnabled;
+
+// The operations a platform offers: its own list where it manages the product, else the product's.
+const getPlatformOperations = (
+    descriptor: StakingProductDescriptor,
+    support: StakingPlatformSupport,
+): readonly StakingOperation[] =>
+    support.access === 'manage'
+        ? (support.operations ?? descriptor.operations)
+        : descriptor.operations;
 
 type GetDisabledReasonParams = {
     descriptor: StakingProductDescriptor;
@@ -130,7 +149,7 @@ export const selectStakingProductAccess = createWeakMapSelector(
 
         const disabled: StakingDisabledOperations = {};
 
-        const operations = (support.operations ?? descriptor.operations).filter(operation => {
+        const operations = getPlatformOperations(descriptor, support).filter(operation => {
             const reason = getDisabledReason({ descriptor, operation, messageSystem, firmware });
 
             if (reason === null) return true;
@@ -143,6 +162,20 @@ export const selectStakingProductAccess = createWeakMapSelector(
         return { access: 'manage', operations, disabled };
     },
 );
+
+// The message-system switch of an operation, whatever the platform offers: a promotion hides a
+// product whose stake is switched off even where the product is only shown.
+export const selectIsStakingOperationDisabled = (
+    state: StakingRootState & MessageSystemRootState,
+    productId: StakingProductId,
+    operation: StakingOperation,
+): boolean => {
+    const feature = selectStakingProductDescriptor(state, productId)?.messageSystemFeatures[
+        operation
+    ];
+
+    return feature !== undefined && selectIsFeatureDisabled(state, toFeatureDomain(feature));
+};
 
 export const selectStakingOperationMessageContent = (
     state: StakingRootState & MessageSystemRootState,
@@ -162,10 +195,15 @@ export const selectStakingOperationMessageContent = (
 const isStakeableOnPlatform = (
     descriptor: StakingProductDescriptor,
     platform: StakingPlatform | null,
-): boolean =>
-    platform !== null &&
-    descriptor.operations.includes('stake') &&
-    descriptor.platforms[platform].access !== 'hidden';
+): boolean => {
+    if (platform === null) return false;
+
+    const support = descriptor.platforms[platform];
+
+    return (
+        support.access !== 'hidden' && getPlatformOperations(descriptor, support).includes('stake')
+    );
+};
 
 export const selectStakeableStakingProductDescriptorsBySymbol = createWeakMapSelector(
     [selectStakingProductDescriptorsBySymbol, selectStakingPlatform],
@@ -176,6 +214,84 @@ export const selectStakeableStakingProductDescriptorsBySymbol = createWeakMapSel
             ),
         ),
 );
+
+// The first stakeable product stands for the network until a second provider exists.
+export const selectStakeableStakingProductDescriptorBySymbol = (
+    state: StakingRootState,
+    networkSymbol: NetworkSymbol,
+): StakingProductDescriptor | null =>
+    selectStakeableStakingProductDescriptorsBySymbol(state, networkSymbol)[0] ?? null;
+
+export const selectIsStakingManageableSymbol = (
+    state: StakingAccessRootState,
+    networkSymbol: NetworkSymbol,
+): boolean => {
+    const descriptor = selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol);
+
+    return (
+        descriptor !== null && selectStakingProductAccess(state, descriptor.id).access === 'manage'
+    );
+};
+
+// The product a rate or a period is asked for: the position's own while it is delegated somewhere,
+// else the one the network stakes on, which legacy promoted to a stake key without a pool.
+export const selectStakingAccountProductDescriptor = (
+    state: StakingAccountProductRootState,
+    accountKey: AccountKey,
+): StakingProductDescriptor | null => {
+    const entry = selectStakingAccountPositionEntry(state, accountKey);
+
+    if (entry !== null && entry.position.targets.length > 0) {
+        return entry.descriptor;
+    }
+
+    const account = selectAccountByKey(state, accountKey);
+
+    if (!account) {
+        return null;
+    }
+
+    return selectStakeableStakingProductDescriptorBySymbol(state, account.symbol);
+};
+
+// Delegated to an operator Suite does not offer: the position targets one and its product takes no
+// new stake, on any platform. A registered stake key without a pool is delegated nowhere.
+export const selectIsStakingAccountDelegatedOutside = (
+    state: StakingRootState,
+    accountKey: AccountKey,
+): boolean =>
+    selectCountedStakingPositionEntriesByAccount(state, accountKey).some(
+        isStakingPositionDelegatedOutside,
+    );
+
+// Delegated to an operator Suite offers: the counted position targets one and the account is not
+// delegated outside, so a registered stake key without a pool is not staked with anyone.
+export const selectIsStakingAccountStakedWithOfferedProvider = (
+    state: StakingRootState,
+    accountKey: AccountKey,
+): boolean =>
+    (selectStakingAccountPositionEntry(state, accountKey)?.position.targets.length ?? 0) > 0 &&
+    !selectIsStakingAccountDelegatedOutside(state, accountKey);
+
+export const STAKING_PROMOTION_SCOPES = ['offered', 'manageable'] as const;
+
+/** `offered`: every product the platform shows; `manageable`: only what it can stake into. */
+export type StakingPromotionScope = (typeof STAKING_PROMOTION_SCOPES)[number];
+
+// Promotions advertise mainnet products only, whatever the testnets setting.
+export const selectIsStakingPromotedSymbol = (
+    state: StakingAccessRootState,
+    networkSymbol: NetworkSymbol,
+    scope: StakingPromotionScope,
+): boolean => {
+    if (isTestnet(networkSymbol)) {
+        return false;
+    }
+
+    return scope === 'manageable'
+        ? selectIsStakingManageableSymbol(state, networkSymbol)
+        : selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol) !== null;
+};
 
 export const selectStakingPromoProductDescriptors = createWeakMapSelector(
     [

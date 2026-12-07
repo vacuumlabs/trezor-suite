@@ -9,13 +9,12 @@ import {
     type SubscribeBlockchainThunkState,
     blockchainActions,
     fetchAndUpdateAccountThunk,
-    selectAccountsSymbols,
     selectDeviceAccountByDescriptorAndNetworkSymbol,
     selectDeviceAccountsByNetworkSymbol,
     subscribeBlockchainThunk,
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
-import { type BlockchainNotification } from '@trezor/connect';
+import { type BlockchainNotification } from '@trezor/blockchain-core';
 import { createThunk } from '@trezor/redux-utils';
 
 const BLOCKCHAIN_MODULE_PREFIX = '@suite-native/blockchain';
@@ -68,27 +67,6 @@ export const syncAccountsWithBlockchainThunk = createThunk<
     await Promise.all(accountPromises);
 
     dispatch(blockchainActions.synced({ symbol }));
-});
-
-export type SyncAllAccountsWithBlockchainThunkState = SyncAccountsWithBlockchainThunkState;
-
-export type SyncAllAccountsWithBlockchainThunkDeps = SyncAccountsWithBlockchainThunkDeps;
-
-export const syncAllAccountsWithBlockchainThunk = createThunk<
-    void,
-    void,
-    {
-        state: SyncAllAccountsWithBlockchainThunkState;
-        extra: SyncAllAccountsWithBlockchainThunkDeps;
-    }
->(`${BLOCKCHAIN_MODULE_PREFIX}/syncAllAccountsThunk`, async (_, { getState, dispatch }) => {
-    const accountsSymbols = selectAccountsSymbols(getState());
-
-    const accountPromises = accountsSymbols.map(symbol =>
-        dispatch(syncAccountsWithBlockchainThunk({ symbol })),
-    );
-
-    await Promise.all(accountPromises);
 });
 
 type OnBlockchainConnectThunkParams = { symbol: string };

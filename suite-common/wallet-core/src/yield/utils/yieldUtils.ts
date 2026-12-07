@@ -565,6 +565,38 @@ export const getWithdrawRequestAmount = ({
         .toString();
 };
 
+export const canConvertOutputTokenBalanceToInputTokenAmount = ({
+    networkSymbol,
+    token,
+    outputToken,
+    pricePerShareState,
+}: Omit<ConvertOutputTokenBalanceParams, 'outputTokenBalance'>): boolean => {
+    if (doTokensMatch({ networkSymbol, firstToken: outputToken, secondToken: token })) {
+        return true;
+    }
+
+    if (pricePerShareState === undefined) {
+        return false;
+    }
+
+    const price = new BigNumber(pricePerShareState.price);
+
+    return (
+        price.isFinite() &&
+        price.gt(0) &&
+        doTokensMatch({
+            networkSymbol,
+            firstToken: pricePerShareState.shareToken,
+            secondToken: outputToken,
+        }) &&
+        doTokensMatch({
+            networkSymbol,
+            firstToken: pricePerShareState.quoteToken,
+            secondToken: token,
+        })
+    );
+};
+
 export const getConvertedOutputTokenBalanceToInputTokenAmount = ({
     networkSymbol,
     token,
@@ -582,15 +614,11 @@ export const getConvertedOutputTokenBalanceToInputTokenAmount = ({
 
     if (
         !pricePerShareState ||
-        !doTokensMatch({
+        !canConvertOutputTokenBalanceToInputTokenAmount({
             networkSymbol,
-            firstToken: pricePerShareState.shareToken,
-            secondToken: outputToken,
-        }) ||
-        !doTokensMatch({
-            networkSymbol,
-            firstToken: pricePerShareState.quoteToken,
-            secondToken: token,
+            token,
+            outputToken,
+            pricePerShareState,
         })
     ) {
         return '0';
@@ -650,6 +678,29 @@ export const getYieldVaultForOutputToken = <TVault extends YieldVaultMatchFields
             isYieldVaultOnNetwork(vault, networkSymbol) &&
             doTokensMatch({ networkSymbol, firstToken: token, secondToken: vault.outputToken }),
     );
+
+type GetYieldVaultByOutputTokenAddressParams<TVault extends YieldVaultMatchFields> = {
+    vaults: TVault[] | undefined;
+    networkSymbol: NetworkSymbol;
+    outputTokenAddress: string;
+};
+
+export const getYieldVaultByOutputTokenAddress = <TVault extends YieldVaultMatchFields>({
+    vaults,
+    networkSymbol,
+    outputTokenAddress,
+}: GetYieldVaultByOutputTokenAddressParams<TVault>): TVault | undefined => {
+    const normalizedAddress = getContractAddressForNetworkSymbol(networkSymbol, outputTokenAddress);
+
+    return vaults?.find(
+        vault =>
+            isYieldVaultOnNetwork(vault, networkSymbol) &&
+            getNormalizedTokenAddress({
+                networkSymbol,
+                tokenAddress: vault.outputToken?.address,
+            }) === normalizedAddress,
+    );
+};
 
 type YieldVaultPositionParams = {
     networkSymbol: NetworkSymbol;

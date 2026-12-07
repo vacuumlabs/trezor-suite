@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
+import { AssetSymbol } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
-import { getNetworkDisplaySymbol } from '@suite-common/wallet-config';
 import {
     Card,
     Column,
@@ -17,7 +17,7 @@ import { InfoIcon, XIcon } from '@trezor/icons';
 import { TRON_NOTE_MAX_BYTES } from '@trezor/network-tron/constants';
 import { countBytesInString } from '@trezor/utils';
 
-import { useSendFormContext } from '#src/hooks/wallet';
+import { useSendFormContext } from '#src/hooks/wallet/useSendForm';
 
 const inputName = 'destinationTag';
 
@@ -41,7 +41,7 @@ export const TronNote = ({ close }: TronNoteProps) => {
 
     const { translationString } = useTranslation();
 
-    const networkDisplaySymbol = getNetworkDisplaySymbol(symbol);
+    const networkDisplaySymbol = <AssetSymbol networkSymbol={symbol} />;
 
     const value = watch(inputName);
     const byteSize = countBytesInString(value || '');

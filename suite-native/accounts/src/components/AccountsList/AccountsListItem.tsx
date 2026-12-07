@@ -1,17 +1,15 @@
 import React, { useCallback } from 'react';
 import { useSelector } from 'react-redux';
 
+import { selectAccountFiatBalance } from '@suite-common/assets';
 import {
-    formatStakingAmount,
-    selectStakingAccountBalanceWithStaking,
+    type StakingRootState,
+    selectAccountCryptoBalanceWithStaking,
+    selectIsStakingAccountActive,
+    selectStakingAccountNotice,
 } from '@suite-common/earn-staking';
-import {
-    type AccountsRootState,
-    type StakeRootState,
-    selectAccountHasStaking,
-    selectFormattedAccountType,
-    selectIsCardanoStakedWithFiveBinaries,
-} from '@suite-common/wallet-core';
+import { isNetworkWithTokens } from '@suite-common/wallet-config';
+import { type AccountsRootState, selectFormattedAccountType } from '@suite-common/wallet-core';
 import { type Account } from '@suite-common/wallet-types';
 import { isAccountFailed } from '@suite-common/wallet-utils';
 import { Badge } from '@suite-native/atoms';
@@ -23,13 +21,8 @@ import {
     NetworkDisplaySymbolNameFormatter,
 } from '@suite-native/formatters';
 import { Icon, TokenIcon } from '@suite-native/icons';
-import { isNetworkWithTokens } from '@suite-native/tokens';
 
-import {
-    type NativeAccountsRootState,
-    selectAccountFiatBalance,
-    selectAccountHasAnyKnownTokens,
-} from '../../selectors';
+import { type NativeAccountsRootState, selectAccountHasAnyKnownTokens } from '../../selectors';
 import { type OnSelectAccount } from '../../types';
 import { AccountLabel } from '../AccountLabel';
 import { AccountListTokenBadge } from './AccountListTokenBadge';
@@ -73,19 +66,19 @@ const AccountsListItemComponent = ({
         selectAccountHasAnyKnownTokens(state, account.key),
     );
 
-    const accountHasStaking = useSelector((state: StakeRootState) =>
-        selectAccountHasStaking(state, account.key),
+    const isStakingActive = useSelector((state: StakingRootState) =>
+        selectIsStakingAccountActive(state, account.key),
     );
 
-    const isStakedWithFiveBinaries = useSelector((state: AccountsRootState) =>
-        selectIsCardanoStakedWithFiveBinaries(state, account.key),
+    const notice = useSelector((state: StakingRootState) =>
+        selectStakingAccountNotice(state, account.key),
     );
 
     const fiatBalance = useSelector((state: NativeAccountsRootState) =>
         selectAccountFiatBalance(state, account.key),
     );
-    const balanceWithStaking = useSelector((state: NativeAccountsRootState) =>
-        selectStakingAccountBalanceWithStaking(state, account.key),
+    const cryptoBalanceWithStaking = useSelector((state: NativeAccountsRootState) =>
+        selectAccountCryptoBalanceWithStaking(state, account.key),
     );
 
     const handleOnPress = useCallback(() => {
@@ -94,8 +87,10 @@ const AccountsListItemComponent = ({
 
     const shouldShowAccountLabel = !isNetworkWithTokens(account.symbol) || !isNativeCoinOnly;
     const shouldShowTokenBadge = hasAnyKnownTokens && !isNativeCoinOnly;
-    const shouldShowStakingBadge = accountHasStaking && !isNativeCoinOnly;
-    const shouldShowZeroApyBadge = isStakedWithFiveBinaries && !isNativeCoinOnly;
+    const shouldShowStakingBadge = isStakingActive && !isNativeCoinOnly;
+    const shouldShowNoRewardsBadge =
+        (notice?.kind === 'outdated-provider' || notice?.kind === 'no-stake-pool') &&
+        !isNativeCoinOnly;
     const shouldShowTotalFiat = shouldShowTokenBadge && !shouldLimitFiatToNativeBalance;
     const shouldIncludeStakingInFiat = shouldShowStakingBadge && !shouldLimitFiatToNativeBalance;
     const fiatBalanceValue = shouldShowTotalFiat ? (
@@ -107,14 +102,7 @@ const AccountsListItemComponent = ({
         />
     ) : (
         <CryptoToFiatAmountFormatter
-            value={
-                shouldIncludeStakingInFiat
-                    ? formatStakingAmount({
-                          amount: balanceWithStaking,
-                          networkSymbol: account.symbol,
-                      })
-                    : account.formattedBalance
-            }
+            value={shouldIncludeStakingInFiat ? cryptoBalanceWithStaking : account.formattedBalance}
             isBalance={true}
             symbol={account.symbol}
         />
@@ -153,11 +141,11 @@ const AccountsListItemComponent = ({
                     {!isNativeCoinOnly && !!formattedAccountType && (
                         <Badge label={formattedAccountType} size="small" />
                     )}
-                    {shouldShowZeroApyBadge ? (
-                        <ZeroApyBadge />
+                    {shouldShowNoRewardsBadge ? (
+                        <ZeroApyBadge isInformational={notice?.kind === 'no-stake-pool'} />
                     ) : (
                         shouldShowStakingBadge && (
-                            <StakingBadge networkSymbol={account.symbol} account={account} />
+                            <StakingBadge networkSymbol={account.symbol} accountKey={account.key} />
                         )
                     )}
                     {shouldShowTokenBadge && <AccountListTokenBadge accountKey={account.key} />}

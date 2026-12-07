@@ -2,9 +2,10 @@ import { useEffect } from 'react';
 
 import { type CryptoId } from 'invity-api';
 
+import { selectIsRegionRestricted } from '@suite/regions';
 import {
-    selectWalletAssetContractAddress,
-    selectWalletAssetNetworkSymbol,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
 import {
     type TradingPrefilledFromAccount,
@@ -17,7 +18,7 @@ import { Row } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { AssetDetailMenu } from '#src/views/home/AssetDetail/AssetDetailMenu/AssetDetailMenu';
 import { selectRoutedAssetKey } from '#src/views/home/AssetDetail/selectRoutedAssetKey';
 
@@ -34,22 +35,32 @@ const getTradePrefill = (
 export const AssetDetailActions = () => {
     const { dispatch } = useServices(injectDispatch);
     const assetKey = useSelector(selectRoutedAssetKey);
-    const networkSymbol = useSelector(state => selectWalletAssetNetworkSymbol(state, assetKey));
-    const contractAddress = useSelector(state => selectWalletAssetContractAddress(state, assetKey));
+    const networkSymbol = useSelector(state =>
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
     const tradeAccountKeys = useSelector(selectRoutedAssetTradeAccountKeys);
     const cryptoId =
         networkSymbol === undefined ? undefined : getCryptoId(networkSymbol, contractAddress);
     const services = useSelector(
         state => selectTradingCoinInfoByCryptoId(state, cryptoId)?.services,
     );
+    const isRegionRestricted = useSelector(selectIsRegionRestricted);
 
     useEffect(() => {
-        const request = dispatch(tradingThunks.loadInitialDataThunk({ activeSection: 'buy' }));
+        if (isRegionRestricted) return;
+
+        // The trade buttons read only the coin info.
+        const request = dispatch(
+            tradingThunks.loadInitialDataThunk({ activeSection: 'buy', catalogs: ['info'] }),
+        );
 
         return () => {
             request.abort();
         };
-    }, [dispatch]);
+    }, [dispatch, isRegionRestricted]);
 
     if (assetKey === undefined || networkSymbol === undefined) return null;
 

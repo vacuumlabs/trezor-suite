@@ -1,9 +1,9 @@
 import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import {
-    selectWalletAssetContractAddress,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
     selectWalletAssetHiddenReason,
-    selectWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
 import {
     DefinitionType,
@@ -16,7 +16,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { EyeIcon, EyeSlashIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 type AssetDetailHiddenBannerProps = {
     assetKey: WalletAssetKey;
@@ -25,8 +25,12 @@ type AssetDetailHiddenBannerProps = {
 export const AssetDetailHiddenBanner = ({ assetKey }: AssetDetailHiddenBannerProps) => {
     const { dispatch } = useServices(injectDispatch);
     const hiddenReason = useSelector(state => selectWalletAssetHiddenReason(state, assetKey));
-    const networkSymbol = useSelector(state => selectWalletAssetNetworkSymbol(state, assetKey));
-    const contractAddress = useSelector(state => selectWalletAssetContractAddress(state, assetKey));
+    const networkSymbol = useSelector(state =>
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
 
     if (
         networkSymbol === undefined ||

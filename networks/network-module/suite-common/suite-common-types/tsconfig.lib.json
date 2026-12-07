@@ -7,28 +7,22 @@
     "include": ["./src"],
     "references": [
         {
+            "path": "../../../../packages/blockchain-core"
+        },
+        {
             "path": "../../../../packages/connect-common"
         },
         {
             "path": "../../../../packages/crypto-utils"
         },
-        {
-            "path": "../../../../packages/device"
-        },
+        { "path": "../../../../packages/device" },
         {
             "path": "../../../../packages/device-utils"
         },
-        {
-            "path": "../../network-assets-types"
-        },
-        {
-            "path": "../../network-module-types"
-        },
+        { "path": "../../network-assets-types" },
+        { "path": "../../network-module-types" },
         {
             "path": "../../../../packages/type-utils"
-        },
-        {
-            "path": "../../../../packages/utils"
         }
     ]
 }

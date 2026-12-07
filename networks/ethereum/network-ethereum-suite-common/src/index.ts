@@ -1,4 +1,8 @@
-export { createEthereumSuiteCommonNetworkModule } from './createEthereumSuiteCommonNetworkModule';
+export {
+    type EthereumSuiteCommonNetworkModule,
+    type EthereumSuiteCommonNetworkModuleDeps,
+    createEthereumSuiteCommonNetworkModule,
+} from './createEthereumSuiteCommonNetworkModule';
 
 // These exports are temporary migration aids. Once network modularization is complete,
 // wrapped-native token configuration shall remain private to the Ethereum network module.
@@ -30,18 +34,21 @@ export {
 } from './calldata/clearSigningSwap';
 
 export {
-    createSignEthereumMessage,
-    injectSignEthereumMessage,
-    type SignEthereumMessage,
-    type SignEthereumMessageDep,
-    type SignEthereumMessageDeps,
-    type SignEthereumMessageParams,
-} from './signVerify/createSignEthereumMessage';
+    createEthereumSign,
+    type EthereumSign,
+    type EthereumSignContext,
+    type EthereumSignDep,
+    type EthereumSignDeps,
+    type EthereumSignParams,
+    type EthereumSignResult,
+} from './signVerify/createEthereumSign';
 export {
-    createVerifyEthereumMessage,
-    injectVerifyEthereumMessage,
-    type VerifyEthereumMessage,
-    type VerifyEthereumMessageDep,
-    type VerifyEthereumMessageDeps,
-    type VerifyEthereumMessageParams,
-} from './signVerify/createVerifyEthereumMessage';
+    createEthereumVerify,
+    type EthereumVerify,
+    type EthereumVerifyContext,
+    type EthereumVerifyDep,
+    type EthereumVerifyDeps,
+    type EthereumVerifyParams,
+    type EthereumVerifyResult,
+} from './signVerify/createEthereumVerify';
+export { ethereumValidator } from './addressValidator/ethereumAddressValidator';

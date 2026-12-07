@@ -1,6 +1,12 @@
 import { type DeviceRootState, deviceInitialState } from '@suite-common/device';
-import { stakingProviderIdSchema } from '@suite-common/earn-staking-common';
-import { mockStakingProductDescriptor } from '@suite-common/earn-staking-common/mocks';
+import {
+    type StakingProductDescriptor,
+    stakingProviderIdSchema,
+} from '@suite-common/earn-staking-common';
+import {
+    mockStakingPosition,
+    mockStakingProductDescriptor,
+} from '@suite-common/earn-staking-common/mocks';
 import {
     type MessageSystemRootState,
     type MessageSystemState,
@@ -10,11 +16,21 @@ import { type NetworksRootState } from '@suite-common/networks';
 import { mockNetworksState } from '@suite-common/networks/mocks';
 import type { TrezorDevice } from '@suite-common/suite-types';
 import { mockSuiteDevice } from '@suite-common/suite-types/mocks';
+import type { AccountsRootState } from '@suite-common/wallet-core';
+import { asAccountDescriptor } from '@suite-common/wallet-types';
+import { mockAccountKey, mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { asNetworkSymbol, asNetworkSymbols } from '@trezor/network-module-types';
 import type { VersionArray } from '@trezor/utils';
 
 import {
+    selectIsStakingAccountDelegatedOutside,
+    selectIsStakingAccountStakedWithOfferedProvider,
+    selectIsStakingManageableSymbol,
+    selectIsStakingOperationDisabled,
+    selectIsStakingPromotedSymbol,
+    selectStakeableStakingProductDescriptorBySymbol,
     selectStakeableStakingProductDescriptorsBySymbol,
+    selectStakingAccountProductDescriptor,
     selectStakingOperationMessageContent,
     selectStakingProductAccess,
     selectStakingPromoProductDescriptors,
@@ -88,6 +104,16 @@ const gated = mockStakingProductDescriptor({
 // In reverse network order, so the promo selector has to sort.
 const DESCRIPTORS = [gated, readOnly, external, subset, testnet, manage];
 
+// Stake paused on mobile alone: the platform manages a subset without it.
+const paused = mockStakingProductDescriptor({
+    networkSymbol: asNetworkSymbol('eth'),
+    type: 'native',
+    platforms: {
+        desktop: { access: 'manage' },
+        mobile: { access: 'manage', operations: ['unstake'] },
+    },
+});
+
 type AccessState = StakingRootState & MessageSystemRootState & DeviceRootState & NetworksRootState;
 
 const createDevice = (firmware: VersionArray, viewOnly = false): TrezorDevice => {
@@ -109,14 +135,16 @@ type StateParams = {
     platform?: 'desktop' | 'mobile';
     disabled?: readonly string[];
     device?: TrezorDevice;
+    descriptors?: readonly StakingProductDescriptor[];
 };
 
 const createState = ({
     platform = 'desktop',
     disabled = [],
     device = createDevice([2, 12, 2]),
+    descriptors = DESCRIPTORS,
 }: StateParams = {}): AccessState => ({
-    earn: { staking: mockStakingState({ platform, descriptors: DESCRIPTORS }) },
+    earn: { staking: mockStakingState({ platform, descriptors }) },
     messageSystem: disabled.length > 0 ? disableFeatures(disabled) : messageSystemInitialState,
     device: { ...deviceInitialState, selectedDevice: device },
     networks: mockNetworksState(asNetworkSymbols(['btc', 'eth', 'thod', 'sol', 'ada', 'trx'])),
@@ -271,6 +299,30 @@ describe('selectStakingProductAccess', () => {
     });
 });
 
+describe('selectIsStakingOperationDisabled', () => {
+    it('reads the switch of an operation the platform does not offer', () => {
+        const state = createState({ platform: 'mobile', disabled: ['trx.staking.stake'] });
+
+        expect(selectStakingProductAccess(state, gated.id).access).toBe('read-only');
+        expect(selectIsStakingOperationDisabled(state, gated.id, 'stake')).toBe(true);
+        expect(selectIsStakingOperationDisabled(state, gated.id, 'claim')).toBe(false);
+    });
+
+    it('is false while the switch is on, without a feature or without the product', () => {
+        const state = createState({ disabled: ['trx.staking.stake'] });
+
+        expect(selectIsStakingOperationDisabled(state, manage.id, 'stake')).toBe(false);
+        expect(selectIsStakingOperationDisabled(state, gated.id, 'unstake')).toBe(false);
+        expect(
+            selectIsStakingOperationDisabled(
+                state,
+                mockStakingProductDescriptor({ networkSymbol: asNetworkSymbol('dsol') }).id,
+                'stake',
+            ),
+        ).toBe(false);
+    });
+});
+
 describe('selectStakingOperationMessageContent', () => {
     it('resolves the message of a disabled operation in the locale', () => {
         const state = createState({ disabled: ['eth.staking.stake'] });
@@ -321,12 +373,311 @@ describe('selectStakeableStakingProductDescriptorsBySymbol', () => {
         ).toBe(selectStakeableStakingProductDescriptorsBySymbol(state, asNetworkSymbol('btc')));
     });
 
+    it('leaves out a product whose platform subset omits stake', () => {
+        expect(
+            selectStakeableStakingProductDescriptorsBySymbol(
+                createState({ platform: 'mobile', descriptors: [paused] }),
+                asNetworkSymbol('eth'),
+            ),
+        ).toEqual([]);
+        expect(
+            selectStakeableStakingProductDescriptorsBySymbol(
+                createState({ descriptors: [paused] }),
+                asNetworkSymbol('eth'),
+            ),
+        ).toEqual([paused]);
+    });
+
     it('keeps the reference across a recreated state', () => {
         expect(
             selectStakeableStakingProductDescriptorsBySymbol(createState(), asNetworkSymbol('eth')),
         ).toBe(
             selectStakeableStakingProductDescriptorsBySymbol(createState(), asNetworkSymbol('eth')),
         );
+    });
+});
+
+describe('selectStakeableStakingProductDescriptorBySymbol', () => {
+    it('is the first stakeable product of the network', () => {
+        expect(
+            selectStakeableStakingProductDescriptorBySymbol(createState(), asNetworkSymbol('sol')),
+        ).toEqual(subset);
+    });
+
+    it('is null without a stakeable product on the platform', () => {
+        const state = createState({ platform: 'mobile' });
+
+        expect(
+            selectStakeableStakingProductDescriptorBySymbol(state, asNetworkSymbol('ada')),
+        ).toBeNull();
+        expect(
+            selectStakeableStakingProductDescriptorBySymbol(state, asNetworkSymbol('btc')),
+        ).toBeNull();
+    });
+});
+
+const adaEverstake = mockStakingProductDescriptor({
+    networkSymbol: asNetworkSymbol('ada'),
+    type: 'native',
+    operations: ['stake', 'unstake', 'claim', 'vote'],
+    platforms: { desktop: { access: 'manage' }, mobile: { access: 'read-only' } },
+});
+const adaFivebinaries = mockStakingProductDescriptor({
+    networkSymbol: asNetworkSymbol('ada'),
+    providerId: stakingProviderIdSchema.parse('fivebinaries'),
+    type: 'native',
+    operations: ['unstake', 'claim', 'vote'],
+    consentKey: null,
+    platforms: { desktop: { access: 'manage' }, mobile: { access: 'read-only' } },
+});
+const adaExternal = mockStakingProductDescriptor({
+    networkSymbol: asNetworkSymbol('ada'),
+    providerId: stakingProviderIdSchema.parse('external'),
+    type: 'native',
+    operations: ['unstake', 'claim', 'vote'],
+    consentKey: null,
+    platforms: { desktop: { access: 'manage' }, mobile: { access: 'read-only' } },
+});
+
+const everstakeAccount = mockWalletAccount({ symbol: asNetworkSymbol('ada') });
+const fivebinariesAccount = mockWalletAccount({
+    symbol: asNetworkSymbol('ada'),
+    descriptor: asAccountDescriptor('fivebinaries'),
+});
+const externalAccount = mockWalletAccount({
+    symbol: asNetworkSymbol('ada'),
+    descriptor: asAccountDescriptor('external'),
+});
+const unstakedAdaAccount = mockWalletAccount({
+    symbol: asNetworkSymbol('ada'),
+    descriptor: asAccountDescriptor('unstaked'),
+});
+const undelegatedAdaAccount = mockWalletAccount({
+    symbol: asNetworkSymbol('ada'),
+    descriptor: asAccountDescriptor('undelegated'),
+});
+const ethAccount = mockWalletAccount({ symbol: asNetworkSymbol('eth') });
+const solAccount = mockWalletAccount({ symbol: asNetworkSymbol('sol') });
+const btcAccount = mockWalletAccount({ symbol: asNetworkSymbol('btc') });
+const unknownAccountKey = mockAccountKey({ descriptor: 'unknown', symbol: asNetworkSymbol('eth') });
+
+const adaPosition = (productId: typeof adaEverstake.id) =>
+    mockStakingPosition({
+        productId,
+        lockup: 'liquid',
+        unlocks: [],
+        operations: ['unstake', 'claim', 'vote'],
+    });
+
+const createAccountState = (
+    platform: 'desktop' | 'mobile' = 'desktop',
+): AccessState & AccountsRootState => ({
+    ...createState({ platform }),
+    earn: {
+        staking: mockStakingState({
+            platform,
+            descriptors: [manage, adaEverstake, adaFivebinaries, adaExternal, subset, external],
+            positions: {
+                [everstakeAccount.key]: [adaPosition(adaEverstake.id)],
+                [fivebinariesAccount.key]: [adaPosition(adaFivebinaries.id)],
+                [externalAccount.key]: [adaPosition(adaExternal.id)],
+                [undelegatedAdaAccount.key]: [{ ...adaPosition(adaExternal.id), targets: [] }],
+                [ethAccount.key]: [mockStakingPosition()],
+                [solAccount.key]: [mockStakingPosition({ productId: external.id, operations: [] })],
+            },
+        }),
+    },
+    wallet: {
+        accounts: [
+            everstakeAccount,
+            fivebinariesAccount,
+            externalAccount,
+            unstakedAdaAccount,
+            undelegatedAdaAccount,
+            ethAccount,
+            solAccount,
+            btcAccount,
+        ],
+    },
+});
+
+describe('selectIsStakingManageableSymbol', () => {
+    it('is true for a network whose stakeable product the platform manages', () => {
+        expect(selectIsStakingManageableSymbol(createState(), asNetworkSymbol('sol'))).toBe(true);
+        expect(
+            selectIsStakingManageableSymbol(
+                createState({ platform: 'mobile' }),
+                asNetworkSymbol('eth'),
+            ),
+        ).toBe(true);
+    });
+
+    it('is false for a product the platform only shows or does not list', () => {
+        expect(selectIsStakingManageableSymbol(createState(), asNetworkSymbol('ada'))).toBe(false);
+        expect(
+            selectIsStakingManageableSymbol(
+                createState({ platform: 'mobile' }),
+                asNetworkSymbol('sol'),
+            ),
+        ).toBe(false);
+    });
+
+    it('is false for a network without a product', () => {
+        expect(selectIsStakingManageableSymbol(createState(), asNetworkSymbol('btc'))).toBe(false);
+    });
+
+    it('is false while the platform manages a subset without stake', () => {
+        expect(
+            selectIsStakingManageableSymbol(
+                createState({ platform: 'mobile', descriptors: [paused] }),
+                asNetworkSymbol('eth'),
+            ),
+        ).toBe(false);
+        expect(
+            selectIsStakingManageableSymbol(
+                createState({ descriptors: [paused] }),
+                asNetworkSymbol('eth'),
+            ),
+        ).toBe(true);
+    });
+});
+
+describe('selectIsStakingPromotedSymbol', () => {
+    it('promotes a mainnet product the platform shows or manages', () => {
+        const state = createState();
+
+        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('sol'), 'offered')).toBe(true);
+        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('sol'), 'manageable')).toBe(
+            true,
+        );
+        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('ada'), 'offered')).toBe(true);
+    });
+
+    it('does not promote a product the platform cannot stake into as manageable', () => {
+        expect(
+            selectIsStakingPromotedSymbol(createState(), asNetworkSymbol('ada'), 'manageable'),
+        ).toBe(false);
+    });
+
+    it('never promotes a testnet or a network without a product', () => {
+        const state = createState();
+
+        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('thod'), 'offered')).toBe(
+            false,
+        );
+        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('thod'), 'manageable')).toBe(
+            false,
+        );
+        expect(selectIsStakingPromotedSymbol(state, asNetworkSymbol('btc'), 'offered')).toBe(false);
+    });
+});
+
+describe('selectStakingAccountProductDescriptor', () => {
+    it('is the product of the account counted position', () => {
+        const state = createAccountState();
+
+        expect(selectStakingAccountProductDescriptor(state, fivebinariesAccount.key)).toEqual(
+            adaFivebinaries,
+        );
+        expect(selectStakingAccountProductDescriptor(state, ethAccount.key)).toEqual(manage);
+    });
+
+    it('is the stakeable product of the network for an account without a counted position', () => {
+        const state = createAccountState();
+
+        expect(selectStakingAccountProductDescriptor(state, unstakedAdaAccount.key)).toEqual(
+            adaEverstake,
+        );
+        expect(selectStakingAccountProductDescriptor(state, solAccount.key)).toEqual(subset);
+    });
+
+    it('is the stakeable product of the network for a position delegated nowhere', () => {
+        expect(
+            selectStakingAccountProductDescriptor(createAccountState(), undelegatedAdaAccount.key),
+        ).toEqual(adaEverstake);
+    });
+
+    it('is null without a stakeable product or without the account', () => {
+        const state = createAccountState();
+
+        expect(selectStakingAccountProductDescriptor(state, btcAccount.key)).toBeNull();
+        expect(selectStakingAccountProductDescriptor(state, unknownAccountKey)).toBeNull();
+    });
+});
+
+describe('selectIsStakingAccountStakedWithOfferedProvider', () => {
+    it('is true for a position that targets a provider of a product that offers stake', () => {
+        const state = createAccountState();
+
+        expect(selectIsStakingAccountStakedWithOfferedProvider(state, everstakeAccount.key)).toBe(
+            true,
+        );
+        expect(selectIsStakingAccountStakedWithOfferedProvider(state, ethAccount.key)).toBe(true);
+    });
+
+    it.each([
+        ['a delegation outside the offered providers', () => fivebinariesAccount.key],
+        ['an external delegation', () => externalAccount.key],
+        ['a registered stake key without a pool', () => undelegatedAdaAccount.key],
+        ['an account without a position', () => unstakedAdaAccount.key],
+    ])('is false for %s', (_name, getAccountKey) => {
+        expect(
+            selectIsStakingAccountStakedWithOfferedProvider(createAccountState(), getAccountKey()),
+        ).toBe(false);
+    });
+});
+
+describe('selectIsStakingAccountDelegatedOutside', () => {
+    it('is true for a counted position on a product that offers no stake', () => {
+        const state = createAccountState();
+
+        expect(selectIsStakingAccountDelegatedOutside(state, fivebinariesAccount.key)).toBe(true);
+        expect(selectIsStakingAccountDelegatedOutside(state, externalAccount.key)).toBe(true);
+    });
+
+    it('is false on a stakeable product and without a position', () => {
+        const state = createAccountState();
+
+        expect(selectIsStakingAccountDelegatedOutside(state, everstakeAccount.key)).toBe(false);
+        expect(selectIsStakingAccountDelegatedOutside(state, ethAccount.key)).toBe(false);
+        expect(selectIsStakingAccountDelegatedOutside(state, unstakedAdaAccount.key)).toBe(false);
+    });
+
+    it('ignores an uncounted position', () => {
+        expect(selectIsStakingAccountDelegatedOutside(createAccountState(), solAccount.key)).toBe(
+            false,
+        );
+    });
+
+    it('is false for a registered stake key without a pool', () => {
+        expect(
+            selectIsStakingAccountDelegatedOutside(createAccountState(), undelegatedAdaAccount.key),
+        ).toBe(false);
+    });
+
+    it('answers the same on a platform where the product is read-only', () => {
+        const state = createAccountState('mobile');
+
+        expect(selectIsStakingAccountDelegatedOutside(state, fivebinariesAccount.key)).toBe(true);
+        expect(selectIsStakingAccountDelegatedOutside(state, everstakeAccount.key)).toBe(false);
+    });
+
+    it('is false on a product whose platform subset omits stake', () => {
+        const state: AccessState & AccountsRootState = {
+            ...createState({ platform: 'mobile', descriptors: [paused] }),
+            earn: {
+                staking: mockStakingState({
+                    platform: 'mobile',
+                    descriptors: [paused],
+                    positions: {
+                        [ethAccount.key]: [mockStakingPosition({ productId: paused.id })],
+                    },
+                }),
+            },
+            wallet: { accounts: [ethAccount] },
+        };
+
+        expect(selectIsStakingAccountDelegatedOutside(state, ethAccount.key)).toBe(false);
     });
 });
 
@@ -349,6 +700,15 @@ describe('selectStakingPromoProductDescriptors', () => {
                 ({ id }) => id,
             ),
         ).toEqual([manage.id, subset.id, gated.id]);
+    });
+
+    it('leaves out a product whose platform subset omits stake', () => {
+        expect(
+            selectStakingPromoProductDescriptors(
+                createState({ platform: 'mobile', descriptors: [paused] }),
+                false,
+            ),
+        ).toEqual([]);
     });
 
     it('keeps the reference across a recreated state', () => {

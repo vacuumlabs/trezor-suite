@@ -22,7 +22,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { ConnectCallSource } from '#src/components/suite/ConnectCallSource';
 import { ConnectModalBackdrop } from '#src/components/suite/ConnectModalBackdrop';
 import { Fees } from '#src/components/wallet/Fees/Fees';
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { useFees } from '#src/hooks/wallet/form/useFees';
 
 import { TransactionReviewOutputElement } from '../TransactionReviewModal/TransactionReviewOutputList/TransactionReviewOutputElement';
@@ -83,8 +83,8 @@ interface SelectAccountModalProps {
     data: UiRequestSelectFee['payload'];
 }
 
-const getSelectFeeData = ({ coinInfo, feeLevels }: UiRequestSelectFee['payload']) => {
-    const { shortcut, blockTime, minFeeSatoshiKb, maxFeeSatoshiKb } = coinInfo;
+const getSelectFeeData = ({ coinInfo, feeLevels, blockTime }: UiRequestSelectFee['payload']) => {
+    const { shortcut, minFeeSatoshiKb, maxFeeSatoshiKb } = coinInfo;
     const minFee = minFeeSatoshiKb / 1000;
     const maxFee = maxFeeSatoshiKb / 1000;
     const symbol = shortcut.toLowerCase() as NetworkSymbol;

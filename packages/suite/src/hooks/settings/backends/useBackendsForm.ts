@@ -13,11 +13,11 @@ import {
 } from '@suite-common/wallet-config';
 import { blockchainActions, selectNetworkBlockchainInfo } from '@suite-common/wallet-core';
 import { type BackendSettings } from '@suite-common/wallet-types';
-import TrezorConnect from '@trezor/connect';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import { useServices } from '@trezor/dependency-injection';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 type BackendsFormData = {
     type: ServerType;
@@ -138,7 +138,7 @@ export const useBackendsForm = (symbol: NetworkSymbol) => {
 
         for (const url of urls) {
             try {
-                const result = await TrezorConnect.blockchainEvmRpcGetChainId({ url });
+                const result = await TrezorBlockchain.evmRpcGetChainId({ url });
 
                 if (!result.success) {
                     setValidationError(

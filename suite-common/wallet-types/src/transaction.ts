@@ -33,6 +33,8 @@ const COMMON_PRECOMPOSE_ERRORS = {
         'AMOUNT_NOT_ENOUGH_CURRENCY_FEE_WITH_ETH_AMOUNT',
     TR_STAKE_TX_PREPARATION_FAILED: 'TR_STAKE_TX_PREPARATION_FAILED',
     TR_STAKE_SOL_STAKED_BALANCE_CHANGED: 'TR_STAKE_SOL_STAKED_BALANCE_CHANGED',
+    TR_STAKE_SOL_FEE_ESTIMATE_INVALID: 'TR_STAKE_SOL_FEE_ESTIMATE_INVALID',
+    TR_STAKE_SOL_NOTHING_TO_CLAIM: 'TR_STAKE_SOL_NOTHING_TO_CLAIM',
 } as const satisfies Record<string, string>;
 
 /**
@@ -137,6 +139,7 @@ export type EthTransactionData = {
 export type ExternalOutput = Exclude<ComposeOutput, { type: 'opreturn' } | { address_n: number[] }>;
 
 type ComposeError = {
+    estimatedTransaction?: PrecomposedTransactionFinal;
     errorMessage?: {
         id: PrecomposeError;
         values?: Record<string, string>;
@@ -164,6 +167,7 @@ type PrecomposedTransactionNonFinal = PrecomposedTransactionConnectResponseNonFi
     energyConsumed?: number;
     accountActivationFee?: string;
     memoFee?: string;
+    burnedFee?: string;
     solanaTxMeta?: SolanaTxMeta;
     isDeviceReviewOnly?: boolean;
 };
@@ -177,6 +181,7 @@ type PrecomposedTransactionBase = PrecomposedTransactionConnectResponseFinal & {
     energyConsumed?: number;
     accountActivationFee?: string;
     memoFee?: string;
+    burnedFee?: string;
     /** override the network's native token
      * used with EVMs that are used via Connect, but not natively supported in Suite */
     nativeToken?: TokenInfo;

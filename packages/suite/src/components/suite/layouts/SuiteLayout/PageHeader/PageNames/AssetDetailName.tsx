@@ -2,8 +2,8 @@ import { AssetIcon, AssetName } from '@suite/assets';
 import { Translation, useTranslation } from '@suite/intl';
 import { gotoThunk, selectSettingsBackRoute } from '@suite/router';
 import {
-    selectWalletAssetContractAddress,
-    selectWalletAssetNetworkSymbol,
+    selectListedWalletAssetContractAddress,
+    selectListedWalletAssetNetworkSymbol,
 } from '@suite-common/assets';
 import { useFormatters } from '@suite-common/formatters';
 import { Column, IconButton, Row, Text } from '@trezor/components';
@@ -11,7 +11,7 @@ import { useServices } from '@trezor/dependency-injection';
 import { CaretLeftIcon } from '@trezor/icons';
 import { injectDispatch } from '@trezor/redux-utils';
 
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { selectRoutedAssetKey } from '#src/views/home/AssetDetail/selectRoutedAssetKey';
 
 const AssetDetailBackButton = () => {
@@ -39,8 +39,12 @@ const AssetDetailBackButton = () => {
 export const AssetDetailName = () => {
     const assetKey = useSelector(selectRoutedAssetKey);
     const { NetworkNameFormatter } = useFormatters();
-    const networkSymbol = useSelector(state => selectWalletAssetNetworkSymbol(state, assetKey));
-    const contractAddress = useSelector(state => selectWalletAssetContractAddress(state, assetKey));
+    const networkSymbol = useSelector(state =>
+        selectListedWalletAssetNetworkSymbol(state, assetKey),
+    );
+    const contractAddress = useSelector(state =>
+        selectListedWalletAssetContractAddress(state, assetKey),
+    );
 
     return (
         <Row alignItems="center" gap={16}>

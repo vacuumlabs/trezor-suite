@@ -6,6 +6,14 @@ import {
     selectBestEnabledYieldVault,
 } from '@suite-common/earn-stablecoin';
 import { type YieldDtoV2, useAllYieldOpportunities } from '@suite-common/earn-stablecoin-api';
+import {
+    type StakingAccessRootState,
+    type StakingPromotionScope,
+    selectIsStakingOperationDisabled,
+    selectIsStakingPromotedSymbol,
+    selectStakeableStakingProductDescriptorBySymbol,
+    useNetworkStakingRate,
+} from '@suite-common/earn-staking';
 import { type MessageSystemRootState } from '@suite-common/message-system';
 import { type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
 import {
@@ -14,16 +22,9 @@ import {
 } from '@suite-common/wallet-core';
 import { type AccountKey } from '@suite-common/wallet-types';
 import { getApyPercent } from '@suite-common/wallet-utils';
-import { isArrayMember } from '@trezor/utils';
 
-import { useMessageSystemStaking } from './useMessageSystemStaking';
 import { useMessageSystemYield } from './useMessageSystemYield';
-import { useStakingRate } from './useStakingRate';
-import {
-    type YieldRateLabelType,
-    getStakingRateLabelType,
-    getYieldRateLabelType,
-} from '../utils/getYieldRateLabelType';
+import { type YieldRateLabelType, getYieldRateLabelType } from '../utils/getYieldRateLabelType';
 import { getBestPromotedRate } from '../utils/promotedRateUtils';
 
 /** `inactive` = token eligible for a deposit, `active` = vault receipt token already earning. */
@@ -39,7 +40,7 @@ type UseAssetYieldRateParams = {
     networkSymbol: NetworkSymbol;
     token?: TokenYieldRateToken;
     variant: TokenYieldRateVariant;
-    stakingSymbols: readonly NetworkSymbol[];
+    stakingScope: StakingPromotionScope;
     accountKey?: AccountKey;
 };
 
@@ -54,7 +55,7 @@ export const useAssetYieldRate = ({
     networkSymbol,
     token,
     variant,
-    stakingSymbols,
+    stakingScope,
     accountKey,
 }: UseAssetYieldRateParams): AssetYieldRate | null => {
     const yieldDepositMessageSystem = useMessageSystemYield('deposit');
@@ -95,12 +96,22 @@ export const useAssetYieldRate = ({
         selectBestEnabledYieldVault(state, matchedVaults),
     );
 
-    const { isStakingDisabled } = useMessageSystemStaking(networkSymbol);
-    const { rate: stakingRate } = useStakingRate({ symbol: networkSymbol, accountKey });
+    const stakingProductId = useSelector(
+        (state: StakingAccessRootState) =>
+            selectStakeableStakingProductDescriptorBySymbol(state, networkSymbol)?.id ?? null,
+    );
+    const isStakingPromoted = useSelector((state: StakingAccessRootState) =>
+        selectIsStakingPromotedSymbol(state, networkSymbol, stakingScope),
+    );
+    // The switch applies to a product the platform only shows as well, as the legacy hook read it.
+    const isStakeDisabled = useSelector((state: StakingAccessRootState) =>
+        stakingProductId === null
+            ? false
+            : selectIsStakingOperationDisabled(state, stakingProductId, 'stake'),
+    );
+    const { rate: stakingRate, rateKind } = useNetworkStakingRate({ networkSymbol, accountKey });
     const promotedStakingRate =
-        token === undefined && !isStakingDisabled && isArrayMember(networkSymbol, stakingSymbols)
-            ? stakingRate
-            : null;
+        token === undefined && isStakingPromoted && !isStakeDisabled ? stakingRate : null;
 
     return useMemo(() => {
         const vaultApy = bestVault ? getApyPercent(bestVault.rewardRate.total) : null;
@@ -114,6 +125,6 @@ export const useAssetYieldRate = ({
             return { apy: bestRate.apy, labelType: getYieldRateLabelType(bestVault.rewardRate) };
         }
 
-        return { apy: bestRate.apy, labelType: getStakingRateLabelType(networkSymbol) };
-    }, [bestVault, promotedStakingRate, networkSymbol]);
+        return { apy: bestRate.apy, labelType: rateKind ?? 'rate' };
+    }, [bestVault, promotedStakingRate, rateKind]);
 };

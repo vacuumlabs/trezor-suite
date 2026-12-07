@@ -16,6 +16,7 @@
         "@suite-common/analytics": "workspace:*",
         "@suite-common/device": "workspace:*",
         "@suite-common/earn-stablecoin": "workspace:*",
+        "@suite-common/earn-staking": "workspace:*",
         "@suite-common/message-system": "workspace:*",
         "@suite-common/suite-constants": "workspace:*",
         "@suite-common/wallet-config": "workspace:*",
@@ -40,6 +41,6 @@
         "react-native-gesture-handler": "~3.3.0",
         "react-native-reanimated": "4.7.1",
         "react-native-worklets": "0.13.0",
-        "react-redux": "9.3.0"
+        "react-redux": "9.3.1"
     }
 }

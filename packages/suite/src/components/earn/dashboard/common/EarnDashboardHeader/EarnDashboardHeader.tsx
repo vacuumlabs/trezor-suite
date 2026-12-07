@@ -2,7 +2,8 @@ import { selectEarnPositionsCount } from '@suite-common/earn';
 import { useYieldOpportunities } from '@suite-common/wallet-core';
 import { Grid } from '@trezor/components';
 
-import { useLayoutSize, useSelector } from '#src/hooks/suite';
+import { useLayoutSize } from '#src/hooks/suite/useLayoutSize';
+import { useSelector } from '#src/hooks/suite/useSelector';
 
 import { EarnBalanceBreakdown } from './EarnBalanceBreakdown';
 import { EarnBalanceCard } from './EarnBalanceCard';
@@ -22,7 +23,7 @@ export const EarnDashboardHeader = () => {
 
     return (
         <Grid columns={columns} gap={16}>
-            <EarnBalanceCard />
+            <EarnBalanceCard positionsCount={earnPositionsCount} />
             <EarnBalanceBreakdown />
         </Grid>
     );

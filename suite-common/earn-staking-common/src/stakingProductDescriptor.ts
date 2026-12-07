@@ -1,6 +1,5 @@
-import { z } from 'zod';
-
 import { typedObjectKeys } from '@trezor/utils';
+import { z } from '@trezor/zod';
 
 import { firmwareVersionSchema, networkSymbolSchema } from './primitiveSchemas';
 import { stakingAmountSchema } from './stakingAmount';
@@ -56,6 +55,7 @@ export type StakingRewardsKind = z.infer<typeof stakingRewardsKindSchema>;
 
 export const stakingProductDescriptorObjectSchema = z.strictObject({
     id: stakingProductIdSchema,
+    name: z.string(),
     networkSymbol: networkSymbolSchema,
     asset: stakingProductAssetSchema,
     providerId: stakingProviderIdSchema,

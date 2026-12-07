@@ -36,6 +36,7 @@ import {
     DebugPingDevice,
     DebugPlatformEncryption,
     DebugQuotaManagerSettings,
+    DebugReferAFriendApi,
     DebugResetThpCredentials,
     DebugShowBluetoothDebugInfo,
     DebugThrowTestingError,
@@ -180,6 +181,7 @@ export const SettingsDebugPage = () => {
             </SettingsSection>
             <SuiteSyncSettings onError={handleWipeSuiteSyncLabelsError} />
             <DebugQuotaManagerSettings />
+            <DebugReferAFriendApi />
             <DebugPlatformEncryption />
         </SettingsLayout>
     );

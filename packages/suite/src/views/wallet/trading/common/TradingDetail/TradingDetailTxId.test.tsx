@@ -42,7 +42,12 @@ const getInitialState = (): MockSuiteState => ({
                 [receiveAccount.key]: [
                     { txid: payoutTxid, symbol: receiveAccount.symbol } as WalletAccountTransaction,
                 ],
-                [sendAccount.key]: [],
+                [sendAccount.key]: [
+                    {
+                        txid: 'signedSendTxid',
+                        symbol: sendAccount.symbol,
+                    } as WalletAccountTransaction,
+                ],
             },
         },
     },

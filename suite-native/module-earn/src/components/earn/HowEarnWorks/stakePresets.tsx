@@ -1,17 +1,19 @@
-import { type NetworkSymbol, getNetworkDisplaySymbol } from '@suite-common/wallet-config';
-import { isSupportedSolStakingNetworkSymbol } from '@suite-common/wallet-core';
+import { type NetworkSymbol, getNetworkType } from '@suite-common/wallet-config';
 import { isApyAvailable } from '@suite-common/wallet-utils';
+import { AssetSymbol } from '@suite-native/assets';
 import { useFormattedEarnRate } from '@suite-native/earn';
 import { Translation } from '@suite-native/intl';
 import { SOLANA_EPOCH_DAYS } from '@trezor/network-solana/constants';
 
 import { type HowEarnWorksScreenPreset } from './types';
+import { ApyDottedUnderline } from '../ApyDottedUnderline';
 
 interface UseHowStakeWorksPresetProps {
     symbol: NetworkSymbol;
-    entryPeriodInDays: number | undefined;
-    unstakingPeriodInDays: number | undefined;
-    apy: number | null | undefined;
+    entryPeriodInDays: number | null;
+    unstakingPeriodInDays: number | null;
+    apy: number | null;
+    onRatePress?: () => void;
 }
 
 export const useHowStakeWorksPreset = ({
@@ -19,14 +21,14 @@ export const useHowStakeWorksPreset = ({
     entryPeriodInDays,
     unstakingPeriodInDays,
     apy,
+    onRatePress,
 }: UseHowStakeWorksPresetProps): HowEarnWorksScreenPreset => {
     const apyFormatted = useFormattedEarnRate(apy);
 
-    const displaySymbol = getNetworkDisplaySymbol(symbol);
-    const isSolana = isSupportedSolStakingNetworkSymbol(symbol);
+    const isSolana = getNetworkType(symbol) === 'solana';
 
     const entryPeriodDescriptionId =
-        entryPeriodInDays !== undefined
+        entryPeriodInDays !== null
             ? 'earn.howStakeWorksScreen.stakingTimeline.second.description'
             : 'earn.notAvailable';
     const stakingPeriodTitleId = isSolana
@@ -42,7 +44,7 @@ export const useHowStakeWorksPreset = ({
         ? 'earn.howStakeWorksScreen.unstakeTimeline.second.titleSolana'
         : 'earn.howStakeWorksScreen.unstakeTimeline.second.titleEthereum';
     const unstakingPeriodDescriptionId =
-        unstakingPeriodInDays !== undefined
+        unstakingPeriodInDays !== null
             ? 'earn.howStakeWorksScreen.unstakeTimeline.second.description'
             : 'earn.notAvailable';
 
@@ -67,7 +69,11 @@ export const useHowStakeWorksPreset = ({
                 title: (
                     <Translation
                         id="earn.howStakeWorksScreen.benefits.second.title"
-                        values={{ displaySymbol }}
+                        values={{
+                            displaySymbol: (
+                                <AssetSymbol networkSymbol={symbol} variant="body-md-strong" />
+                            ),
+                        }}
                     />
                 ),
                 description: (
@@ -134,6 +140,13 @@ export const useHowStakeWorksPreset = ({
                                 values={{ apy: apyFormatted }}
                             />
                         ),
+                        renderDescription: onRatePress
+                            ? description => (
+                                  <ApyDottedUnderline onPress={onRatePress}>
+                                      {description}
+                                  </ApyDottedUnderline>
+                              )
+                            : undefined,
                     },
                 ],
             },
@@ -166,7 +179,14 @@ export const useHowStakeWorksPreset = ({
                         title: (
                             <Translation
                                 id="earn.howStakeWorksScreen.unstakeTimeline.third.title"
-                                values={{ symbol: displaySymbol }}
+                                values={{
+                                    symbol: (
+                                        <AssetSymbol
+                                            networkSymbol={symbol}
+                                            variant="body-sm-strong"
+                                        />
+                                    ),
+                                }}
                             />
                         ),
                         description: (
@@ -178,7 +198,14 @@ export const useHowStakeWorksPreset = ({
                         title: (
                             <Translation
                                 id="earn.howStakeWorksScreen.unstakeTimeline.fourth.title"
-                                values={{ symbol: displaySymbol }}
+                                values={{
+                                    symbol: (
+                                        <AssetSymbol
+                                            networkSymbol={symbol}
+                                            variant="body-sm-strong"
+                                        />
+                                    ),
+                                }}
                             />
                         ),
                         description: (

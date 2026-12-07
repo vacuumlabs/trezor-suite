@@ -16,6 +16,7 @@ export {
     selectNetworkColor,
     selectNetworkConfig,
     selectNetworkConfigs,
+    selectNetworkDisplaySymbol,
     selectNetworkNamesMap,
     selectNetworkSymbolForProtocol,
     selectSupportedNetworkSymbols,
@@ -64,7 +65,6 @@ export {
 } from './createGetNetworkConfig';
 export {
     createNetworkModuleRepository,
-    injectNetworkModuleRepository,
     type NetworkModuleRepository,
     type NetworkModuleRepositoryDep,
     type NetworkModuleRepositoryDeps,
@@ -94,7 +94,6 @@ export {
     type SymbolNamedAddressResolver,
 } from './createGetNamedAddressSupport';
 
-export { createNetworkModulesCompositionRoot } from './createNetworkModulesCompositionRoot';
 export type { NetworksServices, NetworksDep } from './NetworksServices';
 
 export type { Network, Networks } from './Network';

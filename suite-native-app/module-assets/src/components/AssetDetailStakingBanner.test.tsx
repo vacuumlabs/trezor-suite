@@ -1,19 +1,24 @@
 import { type useNativeYieldVault } from '@suite-common/earn-stablecoin';
+import { type useNetworkStakingRate } from '@suite-common/earn-staking';
 import { mockStakingState } from '@suite-common/earn-staking/mocks';
-import { type StakingPosition, stakingAmountSchema } from '@suite-common/earn-staking-common';
+import {
+    type StakingPosition,
+    stakingAmountSchema,
+    stakingProviderIdSchema,
+} from '@suite-common/earn-staking-common';
 import {
     mockStakingPosition,
     mockStakingProductDescriptor,
 } from '@suite-common/earn-staking-common/mocks';
 import { messageSystemInitialState } from '@suite-common/message-system';
-import { type NetworkSymbol, asNetworkSymbol } from '@suite-common/wallet-config';
-import { stakeInitialState, transactionsInitialState } from '@suite-common/wallet-core';
+import { mockNetworksState } from '@suite-common/networks/mocks';
+import { type NetworkSymbol, asNetworkSymbol, getNetwork } from '@suite-common/wallet-config';
+import { transactionsInitialState } from '@suite-common/wallet-core';
 import { type Account, type AccountKey, asAccountDescriptor } from '@suite-common/wallet-types';
 import { mockWalletAccount } from '@suite-common/wallet-types/mocks';
 import { type NativeAnalyticsDep } from '@suite-native/analytics';
 import { mockNativeAnalytics } from '@suite-native/analytics/mocks';
 import { bannerFlagsInitialState } from '@suite-native/banners';
-import { type useStakingRate } from '@suite-native/earn';
 import { getTranslation } from '@suite-native/intl';
 import { type AssetsStackParamList, type AssetsStackRoutes } from '@suite-native/navigation';
 import {
@@ -33,7 +38,7 @@ const ADA = asNetworkSymbol('ada');
 const TRX = asNetworkSymbol('trx');
 
 const mockDispatchNavigation = mock<(action: unknown) => void>();
-const mockUseStakingRate = mock<typeof useStakingRate>();
+const mockUseNetworkStakingRate = mock<typeof useNetworkStakingRate>();
 const mockUseNativeYieldVault = mock<typeof useNativeYieldVault>();
 let mockRouteParams: AssetsStackParamList[AssetsStackRoutes.AssetDetail];
 
@@ -42,9 +47,10 @@ jest.mock('@react-navigation/native', () => ({
     useRoute: () => ({ params: mockRouteParams }),
     useNavigation: () => ({ dispatch: mockDispatchNavigation }),
 }));
-jest.mock('@suite-native/earn', () => ({
-    ...jest.requireActual('@suite-native/earn'),
-    useStakingRate: (...args: Parameters<typeof useStakingRate>) => mockUseStakingRate(...args),
+jest.mock('@suite-common/earn-staking', () => ({
+    ...jest.requireActual('@suite-common/earn-staking'),
+    useNetworkStakingRate: (...args: Parameters<typeof useNetworkStakingRate>) =>
+        mockUseNetworkStakingRate(...args),
 }));
 jest.mock('@suite-common/earn-stablecoin', () => ({
     ...jest.requireActual('@suite-common/earn-stablecoin'),
@@ -52,21 +58,64 @@ jest.mock('@suite-common/earn-stablecoin', () => ({
         mockUseNativeYieldVault(...args),
 }));
 
+const toBaseUnits = (networkSymbol: NetworkSymbol, wholeCoins: string) =>
+    `${wholeCoins}${'0'.repeat(getNetwork(networkSymbol).decimals)}`;
+
 const mockAccount = (networkSymbol: NetworkSymbol, formattedBalance = '10'): Account =>
-    mockWalletAccount({ symbol: networkSymbol, deviceState: DEVICE_STATE, formattedBalance });
+    mockWalletAccount({
+        symbol: networkSymbol,
+        deviceState: DEVICE_STATE,
+        formattedBalance,
+        availableBalance: toBaseUnits(networkSymbol, formattedBalance),
+    });
+
+const { limits: ETH_LIMITS } = mockStakingProductDescriptor();
+
+// Every product under test takes a stake from 1 unit of its coin; Cardano also keeps a 2 ADA deposit.
+const mockLimits = (networkSymbol: NetworkSymbol, registrationDeposit?: string) => ({
+    ...ETH_LIMITS,
+    minStakeAmount: stakingAmountSchema.parse(toBaseUnits(networkSymbol, '1')),
+    minStakeAmountForDashboard: stakingAmountSchema.parse(toBaseUnits(networkSymbol, '1')),
+    registrationDeposit:
+        registrationDeposit === undefined
+            ? ETH_LIMITS.registrationDeposit
+            : stakingAmountSchema.parse(toBaseUnits(networkSymbol, registrationDeposit)),
+});
 
 const ADA_STAKING_PRODUCT = mockStakingProductDescriptor({
     networkSymbol: ADA,
     type: 'native',
     operations: ['stake', 'unstake', 'claim', 'vote'],
-    rewardsKind: 'claimable',
+    limits: mockLimits(ADA, '2'),
 });
+
+const STAKING_PRODUCTS = [
+    mockStakingProductDescriptor({ limits: mockLimits(ETH) }),
+    mockStakingProductDescriptor({
+        networkSymbol: SOL,
+        type: 'native',
+        operations: ['stake', 'unstake', 'withdraw'],
+        rewardsKind: 'expected',
+        limits: mockLimits(SOL),
+    }),
+    ADA_STAKING_PRODUCT,
+    mockStakingProductDescriptor({
+        networkSymbol: TRX,
+        providerId: stakingProviderIdSchema.parse('curated'),
+        type: 'native',
+        operations: ['stake', 'unstake', 'withdraw', 'claim', 'vote'],
+        rateKind: 'apr',
+        rewardsKind: 'claimable',
+        limits: mockLimits(TRX),
+    }),
+];
 
 const mockCardanoAccount = (descriptor: string): Account =>
     mockWalletAccount({
         symbol: ADA,
         deviceState: DEVICE_STATE,
         formattedBalance: '10',
+        availableBalance: toBaseUnits(ADA, '10'),
         descriptor: asAccountDescriptor(descriptor),
     });
 
@@ -107,20 +156,25 @@ const renderStakingBanner = async ({
     }
 
     mockRouteParams = { networkSymbol: account.symbol };
-    mockUseStakingRate.mockReturnValue({ rate: stakingRate ?? null });
+    mockUseNetworkStakingRate.mockImplementation(params => ({
+        rate: stakingRate ?? null,
+        rateKind: params.networkSymbol === asNetworkSymbol('trx') ? 'apr' : 'apy',
+        isPending: false,
+    }));
 
     const store = createStoreFromPreloadedState({
+        networks: mockNetworksState([account.symbol]),
         discreetMode: { isActive: isDiscreetMode },
         device: { selectedDevice: { state: { staticSessionId: DEVICE_STATE } } },
         earn: {
             staking: mockStakingState({
-                descriptors: [ADA_STAKING_PRODUCT],
+                platform: 'mobile',
+                descriptors: STAKING_PRODUCTS,
                 positions: stakingPositions,
             }),
         },
         wallet: {
             accounts,
-            stake: stakeInitialState,
             transactions: transactionsInitialState,
         },
         messageSystem: messageSystemInitialState,

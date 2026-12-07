@@ -66,6 +66,14 @@ describe('router', () => {
                 }),
             ).toEqual('/earn/yield/withdraw#/eth/0/normal/0xvault');
             expect(
+                test('earn-yield-vault', {
+                    symbol: ethSymbol,
+                    accountIndex: 0,
+                    accountType: 'normal',
+                    vaultAddress: '0xvault',
+                }),
+            ).toEqual('/earn/yield/vault#/eth/0/normal/0xvault');
+            expect(
                 test('earn-yield-claim', {
                     symbol: ethSymbol,
                     accountIndex: 0,
@@ -158,6 +166,18 @@ describe('router', () => {
                     name: 'suite-refer-a-friend',
                     pattern: '/refer-a-friend',
                     app: 'refer-a-friend',
+                },
+                params: undefined,
+            });
+        });
+
+        it('resolves the Earn positions page without wallet parameters', () => {
+            expect(getAppWithParams({ pathname: '/earn/positions' })).toEqual({
+                app: 'earn',
+                route: {
+                    name: 'earn-positions',
+                    pattern: '/earn/positions',
+                    app: 'earn',
                 },
                 params: undefined,
             });

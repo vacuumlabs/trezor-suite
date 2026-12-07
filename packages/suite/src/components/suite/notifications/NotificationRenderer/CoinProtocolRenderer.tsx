@@ -1,16 +1,13 @@
 import styled from 'styled-components';
 
-import { selectSelectedAccount } from '@suite/account';
+import { selectSelectedAccountSymbol } from '@suite/account';
+import { AssetSymbol } from '@suite/assets';
 import { Translation } from '@suite/intl';
 import { gotoThunk, selectRouteName } from '@suite/router';
 import { isBech32AddressUppercase } from '@suite-common/address';
 import { selectNetworkSymbolForProtocol } from '@suite-common/networks';
 import { notificationsActions } from '@suite-common/toast-notifications';
-import {
-    type NetworkSymbol,
-    getNetworkDisplaySymbol,
-    getNetworkDisplaySymbolName,
-} from '@suite-common/wallet-config';
+import { type NetworkSymbol, getNetworkDisplaySymbolName } from '@suite-common/wallet-config';
 import { selectDeviceAccountsByNetworkSymbol } from '@suite-common/wallet-core';
 import { Text } from '@trezor/components';
 import { useServices } from '@trezor/dependency-injection';
@@ -19,7 +16,7 @@ import { injectDispatch } from '@trezor/redux-utils';
 import { BigNumber } from '@trezor/utils';
 
 import { fillSendForm, resetProtocol } from '#src/actions/suite/protocolActions';
-import { useSelector } from '#src/hooks/suite';
+import { useSelector } from '#src/hooks/suite/useSelector';
 import { globalSendReceiveFiltersActions } from '#src/slices/wallet/globalSendReceiveFilters';
 
 import { ConditionalActionRenderer } from './ConditionalActionRenderer';
@@ -37,18 +34,18 @@ export const CoinProtocolRenderer = ({
     notification,
 }: NotificationRendererProps<'coin-scheme-protocol'>) => {
     const { dispatch } = useServices(injectDispatch);
-    const selectedAccount = useSelector(selectSelectedAccount);
+    const selectedAccountSymbol = useSelector(selectSelectedAccountSymbol);
     const routeName = useSelector(selectRouteName);
 
     const networkSymbol = useSelector(state =>
         selectNetworkSymbolForProtocol(state, notification.scheme),
     );
-    const displaySymbol = networkSymbol && getNetworkDisplaySymbol(networkSymbol);
+    const displaySymbol = networkSymbol && <AssetSymbol networkSymbol={networkSymbol} />;
     const networkName = networkSymbol && getNetworkDisplaySymbolName(networkSymbol);
     const networkAccounts = useSelector(state =>
         selectDeviceAccountsByNetworkSymbol(state, networkSymbol),
     ).filter(a => new BigNumber(a.balance).gt(0));
-    const isOnSendPage = routeName === 'wallet-send' && selectedAccount?.symbol === networkSymbol;
+    const isOnSendPage = routeName === 'wallet-send' && selectedAccountSymbol === networkSymbol;
 
     const onCancel = (reset: boolean = true) => {
         dispatch(notificationsActions.close(notification.id));

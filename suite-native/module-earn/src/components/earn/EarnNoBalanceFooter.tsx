@@ -1,21 +1,28 @@
+import { type TokenAddress } from '@suite-common/tokens';
+import { type NetworkSymbol } from '@suite-common/wallet-config';
+import { useAssetSymbolText } from '@suite-native/assets';
 import { Button, HStack, VStack } from '@suite-native/atoms';
 import { Translation } from '@suite-native/intl';
 
 import { EarnScreenFooter } from './EarnScreenFooter';
 
 type EarnNoBalanceFooterProps = {
-    displaySymbol: string;
+    networkSymbol: NetworkSymbol;
+    contractAddress?: TokenAddress;
     onBuyPress?: () => void;
     onReceivePress?: () => void;
     onSwapPress?: () => void;
 };
 
 export const EarnNoBalanceFooter = ({
-    displaySymbol,
+    networkSymbol,
+    contractAddress,
     onBuyPress,
     onReceivePress,
     onSwapPress,
 }: EarnNoBalanceFooterProps) => {
+    const displaySymbol = useAssetSymbolText(networkSymbol, contractAddress);
+
     if (!onBuyPress && !onReceivePress && !onSwapPress) {
         return null;
     }

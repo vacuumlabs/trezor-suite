@@ -11,6 +11,8 @@ export type FeesFormContext = {
     symbol?: NetworkSymbol;
     networkFeeInfo?: FeeInfo;
     minimalFeeLimit?: string;
+    availableBalance?: string;
+    getTronBurnedFeeSun?: (feeLimit: string) => BigNumber | undefined;
     translate?: Translate;
     isEip1559Fee: boolean;
     isTrc20?: boolean;
@@ -160,7 +162,23 @@ export const feesFormValidationSchema = yup.object({
 
                 return true;
             },
-        ),
+        )
+        .test('fee-limit-above-balance', 'Insufficient balance.', function (value) {
+            const { isTrc20, availableBalance, getTronBurnedFeeSun, translate } = this.options
+                .context as FeesFormContext;
+
+            if (!value || !isTrc20 || !availableBalance) return true;
+
+            const burnedFeeSun = getTronBurnedFeeSun?.(value) ?? new BigNumber(value);
+
+            if (burnedFeeSun.isGreaterThan(availableBalance)) {
+                return this.createError({
+                    message: translate!('transactionManagement.fees.error'),
+                });
+            }
+
+            return true;
+        }),
     // EIP1559 only validations
     customMaxFeePerGas: yup
         .string()

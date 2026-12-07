@@ -25,11 +25,12 @@ import {
     asBaseCurrencyAmount,
     createAccountKey,
 } from '@suite-common/wallet-types';
+import { TrezorBlockchain } from '@trezor/blockchain-core';
 import {
     type BaseCurrencyCode,
     NON_DELEGATED_CARDANO_STAKING_INFO,
 } from '@trezor/blockchain-link-types';
-import TrezorConnect, {
+import {
     type AccountAddress,
     type AccountAddresses,
     type AccountInfo,
@@ -49,10 +50,10 @@ import { HELP_CENTER_ADDRESSES_URL, HELP_CENTER_TAPROOT_URL } from '@trezor/urls
 import {
     BigNumber,
     type FirmwareDescriptor,
-    arrayDistinct,
     bufferUtils,
     toFirmwareDescriptor,
     typedObjectKeys,
+    unique,
 } from '@trezor/utils';
 
 import { convertAmountSubunitsToUnits, formatNetworkAmount } from './amountUtils';
@@ -423,13 +424,16 @@ export const enhanceTokens = (tokens: Account['tokens']) => {
 const countAddressTransfers = (transactions: AccountTransaction[]) =>
     transactions
         .flatMap(tx =>
-            tx.details.vin
-                .concat(tx.details.vout)
-                .flatMap(({ addresses }) => addresses ?? [])
-                .filter(arrayDistinct),
+            unique(
+                tx.details.vin.concat(tx.details.vout).flatMap(({ addresses }) => addresses ?? []),
+            ),
         )
         .reduce(
-            (transfers, address) => ({ ...transfers, [address]: (transfers[address] ?? 0) + 1 }),
+            (transfers, address) => {
+                transfers[address] = (transfers[address] ?? 0) + 1;
+
+                return transfers;
+            },
             {} as { [address: string]: number },
         );
 
@@ -642,6 +646,26 @@ export const getAccountFiatBalance = ({
     return asBaseCurrencyAmount(totalBalance);
 };
 
+type GetAccountBalanceWithStakingParams = {
+    account: Pick<Account, 'symbol' | 'formattedBalance'>;
+    /** In the token's smallest unit. */
+    stakingBalance: string;
+};
+
+// The formatted balance keeps the Ripple and Stellar reserve the available balance leaves out.
+export const getAccountBalanceWithStaking = ({
+    account,
+    stakingBalance,
+}: GetAccountBalanceWithStakingParams): string => {
+    if (new BigNumber(stakingBalance).isZero()) {
+        return account.formattedBalance;
+    }
+
+    return new BigNumber(account.formattedBalance)
+        .plus(formatNetworkAmount(stakingBalance, account.symbol))
+        .toFixed();
+};
+
 type GetTotalFiatBalanceParams = {
     deviceAccounts: readonly Account[];
     baseCurrencyCode: BaseCurrencyCode;
@@ -741,6 +765,43 @@ export const getDirectRpcHistoryState = (account: Account): DirectRpcHistoryStat
     return undefined;
 };
 
+type SolanaStakingAccounts = NonNullable<AccountInfo['misc']>['solStakingAccounts'];
+
+const getSolanaStakeSnapshotKey = (account: NonNullable<SolanaStakingAccounts>[number]) =>
+    JSON.stringify([
+        account.status,
+        account.stake,
+        account.rentExemptReserve,
+        account.voterPubkey,
+        account.activationEpoch,
+        account.isClaimable,
+    ]);
+
+export const haveSolanaStakingAccountsChanged = (
+    storedAccounts: SolanaStakingAccounts,
+    freshAccounts: SolanaStakingAccounts,
+) => {
+    if (!freshAccounts || freshAccounts === storedAccounts) return false;
+    const previousAccounts = storedAccounts ?? [];
+    if (previousAccounts.length !== freshAccounts.length) return true;
+
+    // RPC responses can contain the same accounts in a different order.
+    const counts = new Map<string, number>();
+    for (const account of previousAccounts) {
+        const key = getSolanaStakeSnapshotKey(account);
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+
+    for (const account of freshAccounts) {
+        const key = getSolanaStakeSnapshotKey(account);
+        const count = counts.get(key) ?? 0;
+        if (count === 0) return true;
+        counts.set(key, count - 1);
+    }
+
+    return false;
+};
+
 export const isAccountOutdated = (account: Account, freshInfo: AccountInfo) => {
     if (
         // if backend/coin supports addrTxCount, compare it instead of total
@@ -816,6 +877,15 @@ export const isAccountOutdated = (account: Account, freshInfo: AccountInfo) => {
                 freshInfo.history.txids?.[0] !== account.history.txids?.[0] ||
                 // compare last epoch
                 freshInfo.misc?.solEpoch !== account.misc?.solEpoch ||
+                // Stake accounts can be withdrawn without changing the main account's history.
+                haveSolanaStakingAccountsChanged(
+                    account.misc?.solStakingAccounts,
+                    freshInfo.misc?.solStakingAccounts,
+                ) ||
+                haveSolanaStakingAccountsChanged(
+                    account.misc?.solExternalStakingAccounts,
+                    freshInfo.misc?.solExternalStakingAccounts,
+                ) ||
                 // compare token count (detect added/removed tokens)
                 freshInfo.tokens?.length !== account.tokens?.length
             );
@@ -1302,6 +1372,8 @@ type PrepareNewAccountPayloadParams = {
     selectedAccount?: NetworkAccount;
     accountTypes?: NetworkAccount[];
     device: TrezorDevice;
+    // Names the call for `TrezorConnect.cancel`, which then ends this work on the device as well.
+    callId?: string;
 };
 
 export const prepareNewAccountPayload = async ({
@@ -1312,6 +1384,7 @@ export const prepareNewAccountPayload = async ({
     selectedAccount,
     accountTypes,
     device,
+    callId,
 }: PrepareNewAccountPayloadParams) => {
     const network = getNetwork(networkSymbol);
     const networkAccount =
@@ -1335,12 +1408,13 @@ export const prepareNewAccountPayload = async ({
             state: device.state,
             useEmptyPassphrase: device.useEmptyPassphrase,
         },
+        callId,
     });
 
     if (!descriptorResult.success) return new Error(descriptorResult.error.message);
 
     const { descriptor, ...deviceAccountDetails } = descriptorResult.payload;
-    const res = await TrezorConnect.getAccountInfo({
+    const res = await TrezorBlockchain.getAccountInfo({
         descriptor,
         coin: asCoinSymbol(networkSymbol),
         details: 'txs',

@@ -1,24 +1,37 @@
 import type { StakingProductId, StakingProductInfo } from '@suite-common/earn-staking-common';
-import { useQuery } from '@suite-common/react-query';
-import { useServices } from '@trezor/dependency-injection';
-
-import { injectStakingProductRepository } from '../repository/createStakingProductRepository';
-import { getStakingProductInfoQueryOptions } from '../state/stakingProductInfoQuery';
+import { commonQueryKeys, skipToken, useQuery } from '@suite-common/react-query';
 
 export type StakingProductInfoResult = {
     productInfo: StakingProductInfo | null;
     isPending: boolean;
 };
 
-// Subscribes to the cache only: refreshStakingProductInfoThunk is the one place that fetches.
-export const useStakingProductInfo = (productId: StakingProductId): StakingProductInfoResult => {
-    const { stakingProductRepository } = useServices(injectStakingProductRepository);
+type StakingProductInfoQueryKey = ReturnType<typeof commonQueryKeys.stakingProductInfo>;
 
-    const queryOptions = getStakingProductInfoQueryOptions({ stakingProductRepository, productId });
+const NO_PRODUCT_INFO: StakingProductInfoResult = { productInfo: null, isPending: false };
 
-    const { data, isPending } = useQuery({ ...queryOptions, enabled: false });
+// A row without a product still calls the hook; it then watches a key no product has and never pends.
+const NO_PRODUCT_KEY = 'none';
 
-    const productInfo = data ?? null;
+// Subscribes to the cache only: refreshStakingProductInfoThunk is the one place that fetches, so
+// the query never runs from here, whatever the product.
+export const useStakingProductInfo = (
+    productId: StakingProductId | null,
+): StakingProductInfoResult => {
+    const { data, isPending } = useQuery<
+        StakingProductInfo,
+        Error,
+        StakingProductInfo,
+        StakingProductInfoQueryKey
+    >({
+        queryKey: commonQueryKeys.stakingProductInfo(productId ?? NO_PRODUCT_KEY),
+        queryFn: skipToken,
+        gcTime: Infinity,
+    });
 
-    return { productInfo, isPending };
+    if (productId === null) {
+        return NO_PRODUCT_INFO;
+    }
+
+    return { productInfo: data ?? null, isPending };
 };
