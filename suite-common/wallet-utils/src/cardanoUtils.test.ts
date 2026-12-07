@@ -74,8 +74,8 @@ describe('cardano utils', () => {
     fixtures.getDelegationCertificates.forEach(f => {
         it(`getDelegationCertificates: ${f.description}`, () => {
             expect(
-                getDelegationCertificates(f.stakingPath, f.poolHex, f.shouldRegister),
-            ).toMatchObject(f.result);
+                getDelegationCertificates(f.stakingPath, f.poolHex, f.shouldRegister, f.keyDeposit),
+            ).toStrictEqual(f.result);
         });
     });
     fixtures.getVotingCertificates.forEach(f => {

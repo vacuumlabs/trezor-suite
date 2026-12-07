@@ -59,6 +59,7 @@ export const getDelegationCertificates = (
     stakingPath: string,
     poolHex: string | undefined,
     shouldRegister: boolean,
+    keyDeposit: string,
 ) => {
     const result: CardanoCertificate[] = [
         {
@@ -70,8 +71,9 @@ export const getDelegationCertificates = (
 
     if (shouldRegister) {
         result.unshift({
-            type: PROTO.CardanoCertificateType.STAKE_REGISTRATION,
+            type: PROTO.CardanoCertificateType.STAKE_REGISTRATION_CONWAY,
             path: stakingPath,
+            deposit: keyDeposit,
         });
     }
 

@@ -425,6 +425,7 @@ export const getDelegationCertificates = [
         stakingPath: 'path',
         poolHex: 'abc',
         shouldRegister: false,
+        keyDeposit: '2000000',
         result: [
             {
                 path: 'path',
@@ -434,13 +435,16 @@ export const getDelegationCertificates = [
         ],
     },
     {
-        description: 'withowithut registration',
+        description: 'with registration',
         stakingPath: 'path',
         poolHex: 'abc',
         shouldRegister: true,
+        keyDeposit: '3000000',
         result: [
             {
-                type: 0,
+                type: 7,
+                path: 'path',
+                deposit: '3000000',
             },
             {
                 path: 'path',

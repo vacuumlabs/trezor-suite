@@ -29,6 +29,7 @@ import {
     MOCK_CARDANO_EVERSTAKE_POOL,
     mockWalletAccount,
 } from '@suite-common/wallet-types/mocks';
+import type { CardanoProtocolParameters } from '@trezor/blockchain-link-types';
 import TrezorConnect, { type CardanoCertificate, PROTO } from '@trezor/connect';
 
 import {
@@ -217,13 +218,68 @@ describe('prepareTxPlan', () => {
         expect(cardanoComposeTransactionMock.mock.calls[0][0].certificates).toEqual(
             expect.arrayContaining([
                 expect.objectContaining({
-                    type: PROTO.CardanoCertificateType.STAKE_REGISTRATION,
+                    type: PROTO.CardanoCertificateType.STAKE_REGISTRATION_CONWAY,
                 }),
                 expect.objectContaining({
                     type: PROTO.CardanoCertificateType.STAKE_DELEGATION,
                 }),
             ]),
         );
+    });
+
+    describe('stake key deposit', () => {
+        const protocolParameters: CardanoProtocolParameters = {
+            epoch: 600,
+            minFeeA: '44',
+            minFeeB: '155381',
+            maxTxSize: 16384,
+            maxValueSize: 5000,
+            keyDeposit: '3000000',
+            poolDeposit: '500000000',
+            coinsPerUtxoByte: '4310',
+        };
+
+        const getComposedCertificate = (type: PROTO.CardanoCertificateType) =>
+            cardanoComposeTransactionMock.mock.calls[0][0].certificates.find(
+                (certificate: CardanoCertificate) => certificate.type === type,
+            );
+
+        it('registers the stake key with the current keyDeposit', async () => {
+            mockComposeSuccess();
+
+            await prepareTxPlan({
+                account: mockNeverStakedAccount(),
+                action: 'delegate',
+                cardanoPools,
+                protocolParameters,
+            });
+
+            expect(
+                getComposedCertificate(PROTO.CardanoCertificateType.STAKE_REGISTRATION_CONWAY),
+            ).toEqual({
+                type: PROTO.CardanoCertificateType.STAKE_REGISTRATION_CONWAY,
+                path: expect.any(String),
+                deposit: '3000000',
+            });
+        });
+
+        it('deregisters with the default keyDeposit as the refund without protocol parameters', async () => {
+            mockComposeSuccess();
+
+            await prepareTxPlan({
+                account: createCardanoAccount({ drepId: PREDEFINED_DREP_ID, rewards: '1000000' }),
+                action: 'deregister',
+                cardanoPools,
+            });
+
+            expect(
+                getComposedCertificate(PROTO.CardanoCertificateType.STAKE_DEREGISTRATION_CONWAY),
+            ).toEqual({
+                type: PROTO.CardanoCertificateType.STAKE_DEREGISTRATION_CONWAY,
+                path: expect.any(String),
+                deposit: '2000000',
+            });
+        });
     });
 
     it('rejects with the error code only, so a rejected payload cannot leave the device', async () => {
@@ -353,7 +409,7 @@ describe('prepareTxPlan', () => {
         );
 
         expect(certificateTypes).toEqual([
-            PROTO.CardanoCertificateType.STAKE_REGISTRATION,
+            PROTO.CardanoCertificateType.STAKE_REGISTRATION_CONWAY,
             PROTO.CardanoCertificateType.STAKE_DELEGATION,
             PROTO.CardanoCertificateType.VOTE_DELEGATION,
         ]);

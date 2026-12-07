@@ -1,6 +1,7 @@
 import { asNetworkSymbol } from '@suite-common/wallet-config';
 import { CARDANO_STAKING_REGISTRATION_DEPOSIT } from '@suite-common/wallet-constants';
 import { TestCategory, TestPriority, TestStream, createTestAnnotation } from '@trezor/e2e-utils';
+import { Model } from '@trezor/trezor-user-env-link';
 
 import { toADA } from '../../../support/common';
 import { expect, test } from '../../../support/fixtures';
@@ -10,7 +11,8 @@ const adaSymbol = asNetworkSymbol('ada');
 // mocked and expected values
 const startingBalance = 86858306;
 const startingBalanceFormatted = toADA(startingBalance);
-const feeAmount = 171881;
+// Mocked 44 lovelace/byte; the stake key deregistration (type 8) carries its refund explicitly.
+const feeAmount = 172101;
 const finalBalance =
     startingBalance - feeAmount + Number(CARDANO_STAKING_REGISTRATION_DEPOSIT) * 1_000_000;
 const finalBalanceFormatted = toADA(finalBalance);
@@ -129,8 +131,40 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
                             ['Stake key', '\n', 'deregistration'],
                             ['For account #1'],
                             device.wrapText("m/1852'/1815'/0'/2/0"),
+                            ['Deposit'],
+                            [`${CARDANO_STAKING_REGISTRATION_DEPOSIT} ADA`],
                         ],
                         actions: { right_button: 'Confirm' },
+                    },
+                    T3T1: {
+                        body: [
+                            ['Confirm'],
+                            ['Stake key', '\n', 'deregistration'],
+                            ['For account #1'],
+                            device.wrapText("m/1852'/1815'/0'/2/0"),
+                        ],
+                    },
+                });
+
+                if (device.model === Model.T3T1) {
+                    await devicePrompt.waitForPromptAndClick();
+                }
+
+                await expect(device).toShowOnDisplay({
+                    T3W1: {
+                        header: { title: 'Confirm transaction' },
+                        body: [
+                            ['Confirm'],
+                            ['Stake key', '\n', 'deregistration'],
+                            ['For account #1'],
+                            device.wrapText("m/1852'/1815'/0'/2/0"),
+                            ['Deposit'],
+                            [`${CARDANO_STAKING_REGISTRATION_DEPOSIT} ADA`],
+                        ],
+                        actions: { right_button: 'Confirm' },
+                    },
+                    T3T1: {
+                        body: [['Deposit'], [`${CARDANO_STAKING_REGISTRATION_DEPOSIT} ADA`]],
                     },
                 });
 

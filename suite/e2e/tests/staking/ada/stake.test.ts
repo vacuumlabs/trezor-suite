@@ -14,8 +14,9 @@ const startingBalance = Number(ADA_MOCKED_ACCOUNT.balance);
 const startingBalanceFormatted = toADA(startingBalance);
 const EXPECTED_CARDANO_POOL_ID = 'pool1n0uxgs5qfk5n9xl7qvq9jt8zuu02cntrsjnjayjlqtejyffnemj';
 // Mocked 44 lovelace/byte; the vote delegation certificate carries the predefined abstain
-// DRep, which is 30 bytes smaller than a key-hash DRep.
-const feeAmount = 176281;
+// DRep, which is 30 bytes smaller than a key-hash DRep. The stake key registration (type 7)
+// carries its deposit explicitly.
+const feeAmount = 176501;
 const finalBalance =
     startingBalance - feeAmount - Number(CARDANO_STAKING_REGISTRATION_DEPOSIT) * 1_000_000;
 const finalBalanceFormatted = toADA(finalBalance);
@@ -114,8 +115,40 @@ test.describe('Staking - Cardano', { tag: ['@T3W1', '@T3T1'] }, () => {
                             ['Stake key', '\n', 'registration'],
                             ['For account #1'],
                             device.wrapText("m/1852'/1815'/0'/2/0"),
+                            ['Deposit'],
+                            [`${CARDANO_STAKING_REGISTRATION_DEPOSIT} ADA`],
                         ],
                         actions: { right_button: 'Confirm' },
+                    },
+                    T3T1: {
+                        body: [
+                            ['Confirm'],
+                            ['Stake key', '\n', 'registration'],
+                            ['For account #1'],
+                            device.wrapText("m/1852'/1815'/0'/2/0"),
+                        ],
+                    },
+                });
+
+                if (device.model === Model.T3T1) {
+                    await devicePrompt.waitForPromptAndClick();
+                }
+
+                await expect(device).toShowOnDisplay({
+                    T3W1: {
+                        header: { title: 'Confirm transaction' },
+                        body: [
+                            ['Confirm'],
+                            ['Stake key', '\n', 'registration'],
+                            ['For account #1'],
+                            device.wrapText("m/1852'/1815'/0'/2/0"),
+                            ['Deposit'],
+                            [`${CARDANO_STAKING_REGISTRATION_DEPOSIT} ADA`],
+                        ],
+                        actions: { right_button: 'Confirm' },
+                    },
+                    T3T1: {
+                        body: [['Deposit'], [`${CARDANO_STAKING_REGISTRATION_DEPOSIT} ADA`]],
                     },
                 });
 
