@@ -146,6 +146,60 @@ export const prepareCertificates = [
         ],
     },
     {
+        description: 'Conway stake registration + delegation + vote delegation',
+        certificates: [
+            {
+                type: 7,
+                path: "m/1852'/1815'/8'/2/0",
+                deposit: '2000000',
+            },
+            {
+                type: 2,
+                path: "m/1852'/1815'/8'/2/0",
+                pool: '26b17b78de4f035dc0bfce60d1d3c3a8085c38dcce5fb8767e518bed',
+            },
+            {
+                type: 9,
+                path: "m/1852'/1815'/8'/2/0",
+                dRep: {
+                    type: 2, // abstain
+                },
+            },
+        ],
+        result: [
+            {
+                type: 7,
+                deposit: '2000000',
+            },
+            {
+                type: 2,
+                pool: '26b17b78de4f035dc0bfce60d1d3c3a8085c38dcce5fb8767e518bed',
+            },
+            {
+                type: 9,
+                dRep: {
+                    type: 2,
+                },
+            },
+        ],
+    },
+    {
+        description: 'Conway stake deregistration',
+        certificates: [
+            {
+                type: 8,
+                path: "m/1852'/1815'/8'/2/0",
+                deposit: '2000000',
+            },
+        ],
+        result: [
+            {
+                type: 8,
+                deposit: '2000000',
+            },
+        ],
+    },
+    {
         description: 'vote delegation (keyHash)',
         certificates: [
             {
@@ -228,5 +282,38 @@ export const prepareCertificates = [
                 },
             },
         ],
+    },
+];
+
+export const prepareCertificatesErrors = [
+    {
+        description: 'Conway stake registration without deposit',
+        certificates: [{ type: 7, path: "m/1852'/1815'/8'/2/0" }],
+        error: 'deposit must be supplied for STAKE_REGISTRATION_CONWAY or STAKE_DEREGISTRATION_CONWAY',
+    },
+    {
+        description: 'stake pool registration (unsupported)',
+        certificates: [{ type: 3 }],
+        error: 'Certificate type 3 is not supported by cardanoComposeTransaction',
+    },
+    {
+        description: 'vote delegation without dRep',
+        certificates: [{ type: 9, path: "m/1852'/1815'/8'/2/0" }],
+        error: 'dRep must be supplied for VOTE_DELEGATION',
+    },
+    {
+        description: 'vote delegation (keyHash) without keyHash',
+        certificates: [{ type: 9, path: "m/1852'/1815'/8'/2/0", dRep: { type: 0 } }],
+        error: 'keyHash must be supplied for KEY_HASH dRep type',
+    },
+    {
+        description: 'vote delegation (scriptHash) without scriptHash',
+        certificates: [{ type: 9, path: "m/1852'/1815'/8'/2/0", dRep: { type: 1 } }],
+        error: 'scriptHash must be supplied for SCRIPT_HASH dRep type',
+    },
+    {
+        description: 'vote delegation with an unknown dRep type',
+        certificates: [{ type: 9, path: "m/1852'/1815'/8'/2/0", dRep: { type: 99 } }],
+        error: 'dRep type 99 is not supported by cardanoComposeTransaction',
     },
 ];

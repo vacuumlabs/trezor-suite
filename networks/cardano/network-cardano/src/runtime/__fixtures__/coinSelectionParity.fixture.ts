@@ -93,6 +93,41 @@ export const parityCases = {
             serializedTxHash: 'b205004f25206cb8d7d634964cee6ee88224787f29442e64d98868fb92c5e98b',
         },
     },
+    conwayRegistrationWithDelegation: {
+        params: {
+            ...baseParams,
+            outputs: [{ address: RECIPIENT, amount: '3000000', assets: [] }],
+            certificates: [
+                { type: 7, deposit: '2000000' },
+                { type: 2, pool: POOL },
+                { type: 9, dRep: { type: 2 } },
+            ],
+        },
+        options: {},
+        expected: {
+            fee: '181209',
+            totalSpent: '5181209',
+            hash: 'e050d29bc95fe562b64cdec9059d7d65eb0e12f9b3e7c541141295a9657a86d6',
+            size: 583,
+            serializedTxHash: '83d6ed4265c1a67c54ec34d3495b6d9ea559ef889b411f2b538763f44638e6d1',
+        },
+    },
+    conwayDeregistrationWithWithdrawal: {
+        params: {
+            ...baseParams,
+            outputs: [],
+            certificates: [{ type: 8, deposit: '2000000' }],
+            withdrawals: [{ stakeAddress: STAKE_ADDRESS, amount: '1234567' }],
+        },
+        options: {},
+        expected: {
+            fee: '180065',
+            totalSpent: '180065',
+            hash: 'f6511463b36d1646b7e7e6ef3d26b747e4b6963d8ccab4634d5b9239ec69b1f8',
+            size: 557,
+            serializedTxHash: '38a57984dfc18c78c94ada0effc3de6a880211a9a432ba89a9b3d1cef60efcdd',
+        },
+    },
     plainSend: {
         params: {
             ...baseParams,

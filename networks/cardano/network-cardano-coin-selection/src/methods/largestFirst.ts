@@ -62,7 +62,7 @@ export const largestFirst = (
         txBuilder.set_withdrawals(preparedWithdrawals);
     }
 
-    // TODO: negative value in case of deregistration (-keyDeposit), but we still need enough utxos to cover fee which can't be (is that right?) paid from returned deposit
+    // TODO: negative value in case of deregistration (-keyDeposit for type 1, -refund for type 8), but we still need enough utxos to cover fee which can't be (is that right?) paid from returned deposit
     const deposit = calculateRequiredDeposit(certificates, protocolParams);
     const totalWithdrawal = withdrawals.reduce(
         (acc, withdrawal) => acc.checked_add(bigNumFromStr(withdrawal.amount)),

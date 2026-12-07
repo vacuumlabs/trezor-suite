@@ -23,6 +23,12 @@ describe('cardano utils', () => {
         });
     });
 
+    fixtures.prepareCertificatesErrors.forEach(f => {
+        it(`prepareCertificates throws: ${f.description}`, () => {
+            expect(() => prepareCertificates(f.certificates)).toThrow(f.error);
+        });
+    });
+
     it(`getTTL`, () => {
         expect(getTtl(true)).toBe(-13254411);
     });

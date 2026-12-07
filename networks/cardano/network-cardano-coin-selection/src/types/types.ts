@@ -122,6 +122,15 @@ export interface CertificateStakeRegistration {
     stakingKeyHash?: string;
 }
 
+/** Conway stake registration (7) or deregistration (8) with an explicit deposit or refund. */
+export interface CertificateStakeRegistrationConway {
+    type:
+        | CertificateTypeType['STAKE_REGISTRATION_CONWAY']
+        | CertificateTypeType['STAKE_DEREGISTRATION_CONWAY'];
+    /** Deposit paid (7) or refunded (8) in lovelace. */
+    deposit: string;
+}
+
 export interface CertificateStakeDelegation {
     type: CertificateTypeType['STAKE_DELEGATION'];
     stakingKeyHash?: string;
@@ -140,6 +149,7 @@ export interface CertificateVoteDelegation {
 
 export type Certificate =
     | CertificateStakeRegistration
+    | CertificateStakeRegistrationConway
     | CertificateStakeDelegation
     | CertificateStakePoolRegistration
     | CertificateVoteDelegation;

@@ -266,6 +266,24 @@ export const prepareCertificates = (
                     CardanoWasm.StakeDeregistration.new(stakeCred),
                 ),
             );
+        } else if (cert.type === CertificateType.STAKE_REGISTRATION_CONWAY) {
+            preparedCertificates.add(
+                CardanoWasm.Certificate.new_stake_registration(
+                    CardanoWasm.StakeRegistration.new_with_explicit_deposit(
+                        stakeCred,
+                        bigNumFromStr(cert.deposit),
+                    ),
+                ),
+            );
+        } else if (cert.type === CertificateType.STAKE_DEREGISTRATION_CONWAY) {
+            preparedCertificates.add(
+                CardanoWasm.Certificate.new_stake_deregistration(
+                    CardanoWasm.StakeDeregistration.new_with_explicit_refund(
+                        stakeCred,
+                        bigNumFromStr(cert.deposit),
+                    ),
+                ),
+            );
         } else if (cert.type === CertificateType.VOTE_DELEGATION) {
             let targetDRep: CardanoWasm.DRep;
             switch (cert.dRep.type) {
@@ -311,15 +329,28 @@ export const calculateRequiredDeposit = (
     const keyDeposit = Number(protocolParams.keyDeposit);
     const poolDeposit = Number(protocolParams.poolDeposit);
 
-    const CertificateDeposit = {
-        [CertificateType.STAKE_DELEGATION]: 0,
-        [CertificateType.VOTE_DELEGATION]: 0,
-        [CertificateType.STAKE_POOL_REGISTRATION]: poolDeposit,
-        [CertificateType.STAKE_REGISTRATION]: keyDeposit,
-        [CertificateType.STAKE_DEREGISTRATION]: -keyDeposit,
+    const getCertificateDeposit = (cert: Certificate): number => {
+        switch (cert.type) {
+            case CertificateType.STAKE_DELEGATION:
+            case CertificateType.VOTE_DELEGATION:
+                return 0;
+            case CertificateType.STAKE_POOL_REGISTRATION:
+                return poolDeposit;
+            case CertificateType.STAKE_REGISTRATION:
+                return keyDeposit;
+            case CertificateType.STAKE_DEREGISTRATION:
+                return -keyDeposit;
+            // Conway certificates carry the deposit explicitly instead of relying on keyDeposit.
+            case CertificateType.STAKE_REGISTRATION_CONWAY:
+                return Number(cert.deposit);
+            case CertificateType.STAKE_DEREGISTRATION_CONWAY:
+                return -Number(cert.deposit);
+            default:
+                throw new CoinSelectionError(ERROR.UNSUPPORTED_CERTIFICATE_TYPE);
+        }
     };
 
-    return certificates.reduce((acc, cert) => acc + CertificateDeposit[cert.type], 0);
+    return certificates.reduce((acc, cert) => acc + getCertificateDeposit(cert), 0);
 };
 
 export const setMinUtxoValueForOutputs = (

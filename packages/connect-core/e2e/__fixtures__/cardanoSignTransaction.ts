@@ -894,6 +894,113 @@ const cardanoSignTransaction: TestCase = {
         },
 
         {
+            // Body composed by the cardanoComposeTransaction coin selection (account 0, one 10 ADA
+            // UTXO, ttl 10). Connect fails when the device hash differs from unsignedTx.hash.
+            description: 'signComposedStakeRegistrationConwayAndDelegations',
+            params: {
+                inputs: [SAMPLE_INPUTS.shelley_input],
+                outputs: [
+                    {
+                        addressParameters: {
+                            addressType: CardanoAddressType.BASE,
+                            path: "m/1852'/1815'/0'/1/0",
+                            stakingPath: "m/1852'/1815'/0'/2/0",
+                        },
+                        amount: '7823675',
+                    },
+                ],
+                fee: '176325',
+                ttl: TTL,
+                certificates: [
+                    SAMPLE_CERTIFICATES.stake_registration_conway,
+                    SAMPLE_CERTIFICATES.stake_delegation,
+                    SAMPLE_CERTIFICATES.vote_delegation_abstain,
+                ],
+                protocolMagic: PROTOCOL_MAGICS.mainnet,
+                networkId: NETWORK_IDS.mainnet,
+                signingMode: CardanoTxSigningMode.ORDINARY_TRANSACTION,
+                tagCborSets: true,
+                unsignedTx: {
+                    body: 'a500d90102818258203b40265111d8bb3c3c608d95b3a0bf83461ace32d79336579a1939b3aad1c0b70001818258390113272d0cfeadc3d8555693c285b71dcb09d0e4abdb986de2e5297498122a946b9ad3d2ddf029d3a828f0468aece76895f15c9efbd69b42771a0077613b021a0002b0c5030a04d901028383078200581c122a946b9ad3d2ddf029d3a828f0468aece76895f15c9efbd69b42771a001e848083028200581c122a946b9ad3d2ddf029d3a828f0468aece76895f15c9efbd69b4277581cf61c42cbf7c8c53af3f520508212ad3e72f674f957fe23ff0acb497383098200581c122a946b9ad3d2ddf029d3a828f0468aece76895f15c9efbd69b42778102',
+                    hash: 'cb87ae4bce07497f14bf9a8fce15001ce771d0b492899d417397c74f5485b5dd',
+                },
+            },
+            result: {
+                hash: 'cb87ae4bce07497f14bf9a8fce15001ce771d0b492899d417397c74f5485b5dd',
+                witnesses: [
+                    {
+                        type: 1,
+                        pubKey: '5d010cf16fdeff40955633d6c565f3844a288a24967cf6b76acbeb271b4f13c1',
+                        signature:
+                            '846f08f2507cc44275c47acbd6b5f8ab12453ba876249aeb56e1aaf5e1ff49e6f787f97862d5a409d0e26e7b7066d93a010a933a33bd6f34830021ace563590c',
+                        chainCode: null,
+                    },
+                    {
+                        type: 1,
+                        pubKey: 'bc65be1b0b9d7531778a1317c2aa6de936963c3f9ac7d5ee9e9eda25e0c97c5e',
+                        signature:
+                            '3d250820534d4664383cb490c3982454a716c9e0392d201d124554fc856e34534d6098d6f32cd7aba8f66f5791f4427c5f8f2266a649c653a19e4c6945bf730d',
+                        chainCode: null,
+                    },
+                ],
+                auxiliaryDataSupplement: undefined,
+            },
+            legacyResults: [legacyResults.beforeConway],
+        },
+
+        {
+            // Body composed by the cardanoComposeTransaction coin selection (account 0, one 10 ADA
+            // UTXO, ttl 10). Connect fails when the device hash differs from unsignedTx.hash.
+            description: 'signComposedStakeDeregistrationConwayAndWithdrawal',
+            params: {
+                inputs: [SAMPLE_INPUTS.shelley_input],
+                outputs: [
+                    {
+                        addressParameters: {
+                            addressType: CardanoAddressType.BASE,
+                            path: "m/1852'/1815'/0'/1/0",
+                            stakingPath: "m/1852'/1815'/0'/2/0",
+                        },
+                        amount: '11827491',
+                    },
+                ],
+                fee: '173509',
+                ttl: TTL,
+                certificates: [SAMPLE_CERTIFICATES.stake_deregistration_conway],
+                withdrawals: [SAMPLE_WITHDRAWALS.basic],
+                protocolMagic: PROTOCOL_MAGICS.mainnet,
+                networkId: NETWORK_IDS.mainnet,
+                signingMode: CardanoTxSigningMode.ORDINARY_TRANSACTION,
+                tagCborSets: true,
+                unsignedTx: {
+                    body: 'a600d90102818258203b40265111d8bb3c3c608d95b3a0bf83461ace32d79336579a1939b3aad1c0b70001818258390113272d0cfeadc3d8555693c285b71dcb09d0e4abdb986de2e5297498122a946b9ad3d2ddf029d3a828f0468aece76895f15c9efbd69b42771a00b47923021a0002a5c5030a04d901028183088200581c122a946b9ad3d2ddf029d3a828f0468aece76895f15c9efbd69b42771a001e848005a1581de1122a946b9ad3d2ddf029d3a828f0468aece76895f15c9efbd69b42771903e8',
+                    hash: 'f3754c35841ebbf89ed8f12c0a8cc60f89464bb8d14e510d103d00729f10a44f',
+                },
+            },
+            result: {
+                hash: 'f3754c35841ebbf89ed8f12c0a8cc60f89464bb8d14e510d103d00729f10a44f',
+                witnesses: [
+                    {
+                        type: 1,
+                        pubKey: '5d010cf16fdeff40955633d6c565f3844a288a24967cf6b76acbeb271b4f13c1',
+                        signature:
+                            'fb083261a67d1d40994044f0a7e3eae24b38346c20a6904c3ccb6d0bdbaad06d85d9e54c13dab03b360b8104e8859d36deed6ad8e55cb3f852a451091b56340b',
+                        chainCode: null,
+                    },
+                    {
+                        type: 1,
+                        pubKey: 'bc65be1b0b9d7531778a1317c2aa6de936963c3f9ac7d5ee9e9eda25e0c97c5e',
+                        signature:
+                            '4a96bed62782834ac8e9755db044574252d02daa362cd2874739b56af85ef23e3bb3ebdfa6da1f8e7df0031948d8e79f08ce1badff28ba60dc935d3c26e13502',
+                        chainCode: null,
+                    },
+                ],
+                auxiliaryDataSupplement: undefined,
+            },
+            legacyResults: [legacyResults.beforeConway],
+        },
+
+        {
             description: 'signMetadata',
             skip: ['>2.3.6'],
             params: {

@@ -111,6 +111,45 @@ describe('common utils', () => {
         });
     });
 
+    describe('calculateRequiredDeposit with Conway certificates', () => {
+        const stakeRegistrationConway: Certificate = {
+            type: CertificateType.STAKE_REGISTRATION_CONWAY,
+            deposit: '2000000',
+        };
+        const stakeDeregistrationConway: Certificate = {
+            type: CertificateType.STAKE_DEREGISTRATION_CONWAY,
+            deposit: '2000000',
+        };
+
+        test('ignores keyDeposit of the protocol params', () => {
+            const protocolParams = mockProtocolParams({ keyDeposit: '3000000' });
+
+            expect(
+                utils.calculateRequiredDeposit(
+                    [
+                        stakeRegistrationConway,
+                        {
+                            type: CertificateType.STAKE_DELEGATION,
+                            pool: '0f292fcaa02b8b2f9b3c8f9fd8e0bb21abedb692a6d5058df3ef2735',
+                        },
+                    ],
+                    protocolParams,
+                ),
+            ).toBe(2000000);
+            expect(
+                utils.calculateRequiredDeposit([stakeDeregistrationConway], protocolParams),
+            ).toBe(-2000000);
+        });
+
+        test('throws on an unknown certificate type', () => {
+            const unknownCertificate = { type: 4 } as unknown as Certificate;
+
+            expect(() =>
+                utils.calculateRequiredDeposit([unknownCertificate], DEFAULT_PROTOCOL_PARAMS),
+            ).toThrow('Unsupported certificate type');
+        });
+    });
+
     describe('getTxBuilder', () => {
         test('min fee of an empty transaction equals minFeeB when minFeeA is zero', () => {
             const txBuilder = utils.getTxBuilder(
